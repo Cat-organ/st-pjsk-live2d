@@ -42,12 +42,13 @@ Workers & Pages → Create → Pages → Connect to Git → 选本仓库，然�
 |---|---|
 | Project name | `st-pjsk-assets`（域名就是 `st-pjsk-assets.pages.dev`） |
 | Framework preset | None |
-| Build command | `mkdir -p dist && cp -r live2d motions background fonts ui Profile fx dist/ && cp models.json backgrounds.json model_manifest.json _headers dist/` |
+| Build command | `mkdir -p dist && for d in */; do case "$d" in regex/\|player/\|dist/) continue;; esac; cp -r "$d" dist/; done && cp models.json backgrounds.json model_manifest.json _headers dist/` |
 | Build output directory | `dist` |
 
 有这一步 `cp` 的原因：仓库根还放着 `.git`、`regex/`、`player/`，直接拿根目录当产物
 会把 1.12 GB 的 git 包也传上去（单文件超过 25 MiB 会直接失败）。
-`dist/` 里只留素材、三个索引和 `_headers`。
+`dist/` 里只留素材、三个索引和 `_headers`；用 `for` 遍历是为了以后新增目录
+（比如现在的 `intro-sekai map/`）不用回来改命令。
 
 建完到 Settings → Build → **Build watch paths** 填：
 
@@ -55,7 +56,8 @@ Workers & Pages → Create → Pages → Connect to Git → 选本仓库，然�
 live2d/*, motions/*, background/*, fonts/*, ui/*, Profile/*, fx/*, *.json, _headers
 ```
 
-这样改页面（`regex/`）不会触发素材站重建，省构建次数。
+这样改页面（`regex/`）不会触发素材站重建，省构建次数。新增的 `intro-sekai map/`
+没写进去，改了它要手动触发一次（或者干脆不填 watch paths，所有 push 都重建）。
 
 ### 方式二：本地 wrangler 直传（要自己上传 1.7 GB）
 
