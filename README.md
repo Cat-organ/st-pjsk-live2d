@@ -29,6 +29,64 @@ SillyTavern「PJSK 剧情」前端用的**素材包 + 页面源文件**。
 - 页面（Cloudflare Pages）：
   `https://st-pjsk-live2d.pages.dev/pjsk-game.html`
 
+## 把素材搬到 Cloudflare Pages（可选，但快很多）
+
+GitHub raw 在国内经常连不上或者只有几十 KB/s，页面就会一直卡在「正在准备立绘」。
+再建一个 Pages 项目专门放素材，走 Cloudflare 的 CDN 会稳很多。
+
+### 方式一：连 Git 自动部署（推荐，不用本地传 1.7 GB）
+
+Workers & Pages → Create → Pages → Connect to Git → 选本仓库，然后：
+
+| 字段 | 填什么 |
+|---|---|
+| Project name | `st-pjsk-assets`（域名就是 `st-pjsk-assets.pages.dev`） |
+| Framework preset | None |
+| Build command | `mkdir -p dist && cp -r live2d motions background fonts ui Profile fx dist/ && cp models.json backgrounds.json model_manifest.json _headers dist/` |
+| Build output directory | `dist` |
+
+有这一步 `cp` 的原因：仓库根还放着 `.git`、`regex/`、`player/`，直接拿根目录当产物
+会把 1.12 GB 的 git 包也传上去（单文件超过 25 MiB 会直接失败）。
+`dist/` 里只留素材、三个索引和 `_headers`。
+
+建完到 Settings → Build → **Build watch paths** 填：
+
+```
+live2d/*, motions/*, background/*, fonts/*, ui/*, Profile/*, fx/*, *.json, _headers
+```
+
+这样改页面（`regex/`）不会触发素材站重建，省构建次数。
+
+### 方式二：本地 wrangler 直传（要自己上传 1.7 GB）
+
+```bash
+cd /d K:\st-pjsk-live2d
+npx wrangler pages deploy . --project-name=st-pjsk-assets
+```
+
+wrangler 会自己跳过 `.git`、`node_modules`、`_headers`（它们是内置忽略名单），
+其余文件都会上传，包括 `regex/`、`player/`、`README.md`——不影响使用，只是多几 MB。
+
+### 建完之后
+
+1. 确认素材站能取：
+   ```bash
+   curl -sI https://st-pjsk-assets.pages.dev/models.json
+   ```
+   `200` 且带 `Access-Control-Allow-Origin: *` 就成了。
+2. 把页面里的素材地址换过去重建（`game-renderer/` 下）：
+   ```bash
+   python tools/build_player.py --asset-base https://st-pjsk-assets.pages.dev/ --player-bundle https://st-pjsk-live2d.pages.dev/player/bundle.js
+   ```
+   然后把 `dist-player/pjsk-game.html` 覆盖到 `regex/`，push。
+3. `_headers` 里给了 CORS 和缓存（模型 7 天、背景 1 天、索引 10 分钟）。
+   换了素材又不想等缓存，控制台 Purge Everything 或者改文件名。
+
+> 限制：Pages 免费版单站 20,000 个文件、单文件 25 MiB。现在是 13,486 个文件、
+> 最大 3.7 MB，都在线内。
+>
+> 想换回去就 `--asset-base https://raw.githubusercontent.com/Cat-organ/st-pjsk-live2d/main/` 重建。
+
 ## 注意
 
 - **文件名大小写不能改**：GitHub raw 和 Cloudflare Pages 都是区分大小写的，

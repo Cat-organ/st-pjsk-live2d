@@ -1,0 +1,39 @@
+# Cloudflare Pages：素材站的响应头
+# 这个文件不会被当成资源上传，Pages 读它来设响应头（最多 100 条规则）。
+#
+# 1) 跨域：页面在 st-pjsk-live2d.pages.dev，素材在别的域名，没这个头
+#    浏览器会拦掉 WebGL 贴图（crossorigin）和 fetch。
+# 2) 缓存：Pages 默认给的是 max-age=0, must-revalidate，一次开演 60 个请求
+#    全都要回源问一遍；这里按目录给长缓存，第二次打开基本全命中。
+#    换了素材又不想等，可以在控制台 Purge Everything，或者改文件名。
+
+/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+  Timing-Allow-Origin: *
+
+# 模型和动作：文件名基本不变，给 7 天
+/live2d/*
+  Cache-Control: public, max-age=604800
+/motions/*
+  Cache-Control: public, max-age=604800
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+# 背景 / 贴图 / 头像：偶尔会换图，给 1 天
+/background/*
+  Cache-Control: public, max-age=86400
+/ui/*
+  Cache-Control: public, max-age=86400
+/Profile/*
+  Cache-Control: public, max-age=86400
+/fx/*
+  Cache-Control: public, max-age=86400
+
+# 索引：改素材就可能变，给 10 分钟
+/models.json
+  Cache-Control: public, max-age=600
+/backgrounds.json
+  Cache-Control: public, max-age=600
+/model_manifest.json
+  Cache-Control: public, max-age=600
