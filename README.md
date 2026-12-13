@@ -1,119 +1,119 @@
 # st-pjsk-live2d
 
-SillyTavern「PJSK 剧情」前端用的**素材包 + 页面源文件**。
+SillyTavern「PJSK 剧情」前端的**页面 + 入口脚本**仓库（素材在另一个 Pages 项目）。
 
-播放器不是独立应用：酒馆里一条正则把 `<game>` 块换成一个小加载器，
-加载器用 `$('body').load()` 把 `regex/pjsk-game.html`（Cloudflare Pages）拉进沙箱，
-页面再去 GitHub raw 取这里的模型 / 背景 / 动作。
+两种接入方式并存：
+
+| | 同层方案（新） | 正则方案（旧，保留） |
+|---|---|---|
+| 怎么进 | 酒馆助手「角色脚本」import 一个 mjs | 一条正则把 `<game>` 换成加载器 |
+| 界面 | 全屏接管，聊天和输入框藏起来 | 每个楼层里一个 iframe |
+| 页面 | `pjsk-app.html`（开场白 + 剧情合并） | `pjsk-game.html`（只有剧情） |
+| 状态 | 常驻，模型只加载一次 | 每层重来一次 |
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `live2d/` | Live2D 模型（moc3 / 贴图 / physics3），2044 个文件 |
-| `motions/` | 动作与表情 motion3，11057 个文件 |
-| `background/` | 背景 webp，319 张 |
-| `fonts/` | 剧中字体（子集化） |
-| `ui/` | 对话框 / 按钮 / 转场贴图 |
-| `Profile/` | 菜单和地图事件用的头像 |
-| `fx/` | 全息、转场特效贴图 |
-| `models.json` `backgrounds.json` `model_manifest.json` | 素材索引（播放器按它找文件） |
-| `player/bundle.js` | 播放器本体（pixi + cubism4） |
-| `regex/` | **Cloudflare Pages 的部署目录**：`pjsk-game.html` + `_headers` |
-| `酒馆正则.json` | 直接导入酒馆的正则（替换串指向上面的 Pages 地址） |
+| `regex/pjsk-app.html` | **同层应用页**：开场白 + 剧情播放器合并版 |
+| `regex/tavern/fullscreen.mjs` | **同层入口**：玩家在角色脚本里 import 这一个文件 |
+| `regex/pjsk-game.html` | 旧正则方案用的纯剧情页 |
+| `regex/player/bundle.js` | 播放器本体（pixi + cubism4） |
+| `regex/_headers` | Pages 响应头：CORS + 短缓存 |
+| `live2d/` `motions/` `background/` `fonts/` `ui/` `Profile/` `fx/` | 素材本体（另传 `st-pjsk-assets` 项目） |
+| `models.json` `backgrounds.json` `model_manifest.json` | 素材索引 |
+| `酒馆正则.json` | 旧方案的正则（同层方案不需要） |
 
-## 两个地址
+`regex/` 就是 Cloudflare Pages 的部署目录，**push 到 main 自动部署**。
 
-- 素材（GitHub raw，页面里的 `assetBase`）：
-  `https://raw.githubusercontent.com/Cat-organ/st-pjsk-live2d/main/`
-- 页面（Cloudflare Pages）：
-  `https://st-pjsk-live2d.pages.dev/pjsk-game.html`
+## 地址
 
-## 把素材搬到 Cloudflare Pages（可选，但快很多）
+- 页面（Pages）：`https://st-pjsk-live2d.pages.dev/pjsk-app` · `.../pjsk-game`
+- 入口脚本：`https://st-pjsk-live2d.pages.dev/tavern/fullscreen.mjs`
+- 素材（另一个 Pages 项目 `st-pjsk-assets`）：`https://st-pjsk-assets.pages.dev/`
 
-GitHub raw 在国内经常连不上或者只有几十 KB/s，页面就会一直卡在「正在准备立绘」。
-再建一个 Pages 项目专门放素材，走 Cloudflare 的 CDN 会稳很多。
+页面里的 `assetBase` 指向素材站，`playerBundle` 指向本项目的 `player/bundle.js`。
 
-### 方式一：连 Git 自动部署（推荐，不用本地传 1.7 GB）
+## 同层方案：怎么装
 
-Workers & Pages → Create → Pages → Connect to Git → 选本仓库，然后：
+打开角色卡 → **酒馆助手 → 脚本库 → 当前角色卡 → 角色脚本**，新建一个脚本，
+内容只有一行，启用：
 
-| 字段 | 填什么 |
-|---|---|
-| Project name | `st-pjsk-assets`（域名就是 `st-pjsk-assets.pages.dev`） |
-| Framework preset | None |
-| Build command | `mkdir -p dist && for d in */; do case "$d" in regex/\|player/\|dist/) continue;; esac; cp -r "$d" dist/; done && cp models.json backgrounds.json model_manifest.json _headers dist/` |
-| Build output directory | `dist` |
-
-有这一步 `cp` 的原因：仓库根还放着 `.git`、`regex/`、`player/`，直接拿根目录当产物
-会把 1.12 GB 的 git 包也传上去（单文件超过 25 MiB 会直接失败）。
-`dist/` 里只留素材、三个索引和 `_headers`；用 `for` 遍历是为了以后新增目录
-（比如现在的 `intro-sekai map/`）不用回来改命令。
-
-建完到 Settings → Build → **Build watch paths** 填：
-
-```
-live2d/*, motions/*, background/*, fonts/*, ui/*, Profile/*, fx/*, *.json, _headers
+```js
+import 'https://st-pjsk-live2d.pages.dev/tavern/fullscreen.mjs';
 ```
 
-这样改页面（`regex/`）不会触发素材站重建，省构建次数。新增的 `intro-sekai map/`
-没写进去，改了它要手动触发一次（或者干脆不填 watch paths，所有 push 都重建）。
+装好后页面右下角会出现「打开剧情界面」。点它：
 
-### 方式二：本地 wrangler 直传（要自己上传 1.7 GB）
+1. 隐藏 `#chat` / 输入区 / 顶栏，全屏挂起应用页
+2. 聊天里还没有任何 `<game>` → 播开场白（起名、选组合、出发）
+3. 开场白发出提示词 → 酒馆生成 → 新楼层的 `<game>` 自动推给应用页接续播放
+4. 播放器里点「说话」可以随时插话；右上角「返回聊天」原样还原界面（草稿还在）
+
+想停用就关掉脚本；关掉时界面会自己还原。
+
+> 旧的正则如果还开着，测试同层前先关掉它，否则同一段剧本会被渲染两次。
+
+## 同层方案：它是怎么工作的
+
+```
+酒馆宿主页
+├─ fullscreen.mjs（隐藏的角色脚本 iframe，同源，能操作父页 DOM）
+│    ├─ 顶栏按钮 / 隐藏 #chat
+│    └─ <iframe src=".../pjsk-app?host=1">   ← 跨域，只走 postMessage
+├─ 应用页（开场白 + 剧情，共用一套 PJSK_APP）
+└─ 消息楼层（剧本和选择仍然写在这里，可重生成 / 可回滚）
+```
+
+postMessage 协议（改代码时对照）：
+
+| 方向 | 消息 | 作用 |
+|---|---|---|
+| 宿主 → 页面 | `hello` | 问就绪，回 `ready` |
+| 宿主 → 页面 | `intro` / `script` | 播内置开场 / 播指定剧本 |
+| 宿主 → 页面 | `state` | 查进度 |
+| 页面 → 宿主 | `ready` | `booted:true` 才算内核就绪（此前推的剧本会排队） |
+| 页面 → 宿主 | `loaded` | 这段剧本装载成功 / 失败原因 |
+| 页面 → 宿主 | `end` | 演到最后一帧了 |
+| 页面 → 宿主 | `intent` | 要往酒馆发一条消息（开局提示词 / 地图前往 / 玩家输入） |
+| 页面 → 宿主 | `choice` | 选项收口，带要写回那一层的正文和 extra |
+| 页面 → 宿主 | `fatal` | 致命错误，宿主负责提示 |
+
+页面只在带 `?host=1` 时进外部模式；不带就是普通网页，行为和老版一致。
+
+## 重新构建
+
+改完 `game-renderer/` 或 `intro-player/` 之后：
 
 ```bash
-cd /d K:\st-pjsk-live2d
-npx wrangler pages deploy . --project-name=st-pjsk-assets
+# 1. 播放器页面（两个产物都从它派生）
+cd game-renderer
+python tools/build_player.py \
+  --asset-base https://st-pjsk-assets.pages.dev/ \
+  --player-bundle https://st-pjsk-live2d.pages.dev/player/bundle.js \
+  --out dist-player
+
+# 2. 同层应用页（开场白 + 剧情合并）
+cd ../intro-player
+python build_intro.py --with-game          # -> pjsk-app.html
+
+# 3. 旧正则页 + 开场白单独版
+cp ../game-renderer/dist-player/pjsk-game.html ../st-pjsk-live2d/regex/pjsk-game.html
+python build_intro.py                      # -> pjsk-intro.html + regex-replacement.txt
+
+# 4. 放进部署目录，push 自动部署
+cp pjsk-app.html ../st-pjsk-live2d/regex/pjsk-app.html
+cp tavern/fullscreen.mjs ../st-pjsk-live2d/regex/tavern/fullscreen.mjs
 ```
-
-wrangler 会自己跳过 `.git`、`node_modules`、`_headers`（它们是内置忽略名单），
-其余文件都会上传，包括 `regex/`、`player/`、`README.md`——不影响使用，只是多几 MB。
-
-### 建完之后
-
-1. 确认素材站能取：
-   ```bash
-   curl -sI https://st-pjsk-assets.pages.dev/models.json
-   ```
-   `200` 且带 `Access-Control-Allow-Origin: *` 就成了。
-2. 把页面里的素材地址换过去重建（`game-renderer/` 下）：
-   ```bash
-   python tools/build_player.py --asset-base https://st-pjsk-assets.pages.dev/ --player-bundle https://st-pjsk-live2d.pages.dev/player/bundle.js
-   ```
-   然后把 `dist-player/pjsk-game.html` 覆盖到 `regex/`，push。
-3. `_headers` 里给了 CORS 和缓存（模型 7 天、背景 1 天、索引 10 分钟）。
-   换了素材又不想等缓存，控制台 Purge Everything 或者改文件名。
-
-> 限制：Pages 免费版单站 20,000 个文件、单文件 25 MiB。现在是 13,486 个文件、
-> 最大 3.7 MB，都在线内。
->
-> 想换回去就 `--asset-base https://raw.githubusercontent.com/Cat-organ/st-pjsk-live2d/main/` 重建。
 
 ## 注意
 
-- **文件名大小写不能改**：GitHub raw 和 Cloudflare Pages 都是区分大小写的，
-  Windows 本地不区分，改完在本地能跑、线上 404。
-- `regex/_headers` 里那行 `Access-Control-Allow-Origin: *` 不能删：
-  酒馆和 Pages 不同源，没有它 `$('body').load()` 会被浏览器拦掉。
-- **首次打开会先等一会儿**：页面进场时先把这一场要出场的几个模型拉进缓存
-  （遮罩显示「正在准备立绘 2/3」），备齐再开演。因为播放器给「角色上场」只留
-  12 秒，素材在 raw 上经常超时，超时那一句的立绘会被永久丢掉（只剩台词）。
-  第二次打开有浏览器缓存，通常几秒就开演。
-  想关掉：页面里的 `PJSK_SETTINGS.warmup = false`；想改备几个：`warmupModels`。
-- 换页面地址（换 Pages 项目 / 换域名）要同时改两处：
-  `regex/pjsk-game.html` 里的 `assetBase`（`build_player.py --asset-base` 重建）
-  和 `酒馆正则.json` 里 `replaceString` 的那条 URL。
-
-## 重新构建页面
-
-在开发工作区的 `game-renderer/` 下：
-
-```bash
-python tools/build_player.py --asset-base https://raw.githubusercontent.com/Cat-organ/st-pjsk-live2d/main/
-cp dist-player/pjsk-game.html <本仓库>/regex/pjsk-game.html
-```
-
-`build_player.py` 会连 `assetBase`、`playerBundle` 和构建时间戳一起写进页面。
-
-仓库已经连到 Cloudflare Pages（部署目录 `regex/`），**push 到 main 会自动部署**，
-不需要手动上传。`buildStamp` 可以在页面右下角的报错卡片里对照。
+- **文件名大小写不能改**：Pages 和本地 Windows 的大小写规则不一样，改完本地能跑、线上 404。
+- `regex/_headers` 的 `Access-Control-Allow-Origin: *` 不能删：酒馆和 Pages 不同源，
+  跨域 import 入口脚本、`$('body').load()` 拉页面都靠它。
+- **首次打开要等模型**：遮罩会显示「角色 2/5 · 文件 40/40」。同层方案下这份等待只付一次，
+  之后换剧本复用已下载的素材；但每次换剧本仍会重建舞台（上游库 `load()` 每次都 new Stage），
+  大约 1~3 秒，由播放器自带的加载遮罩盖住。
+- **素材改了文件名**要重跑 `tools/build_index.py` 更新 `models.json` / `backgrounds.json`，
+  页面不用重建。
+- `buildStamp` 写在页面里，右下角报错卡片能对照，用来确认线上跑的是哪一版。
