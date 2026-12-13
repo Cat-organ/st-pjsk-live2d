@@ -116,7 +116,7 @@
       '{display:none!important}',
       '#pjsk-fs-root{position:fixed;inset:0;z-index:2147483000;background:#07060a}',
       '#pjsk-fs-root iframe{width:100%;height:100%;border:0;display:block;background:#07060a}',
-      '#pjsk-fs-bar{position:fixed;top:10px;right:12px;z-index:2147483200;display:flex;gap:8px}',
+      '#pjsk-fs-bar{position:fixed;top:10px;left:12px;z-index:2147483200;display:flex;gap:8px}',
       '.pjsk-fs-btn{min-width:44px;height:44px;padding:0 14px;display:flex;align-items:center;',
       'justify-content:center;border-radius:12px;border:1px solid rgba(255,255,255,.22);',
       'background:rgba(16,12,20,.72);color:#f2ecf6;font:13px/1 system-ui,sans-serif;',
@@ -221,7 +221,7 @@
 
     var bar = el('div');
     bar.id = 'pjsk-fs-bar';
-    bar.style.cssText = 'position:fixed;top:10px;right:12px;z-index:2147483200;display:flex;gap:8px;';
+    bar.style.cssText = 'position:fixed;top:10px;left:12px;z-index:2147483200;display:flex;gap:8px;';
     var speak = el('div', BTN_CSS, '说话');
     speak.id = 'pjsk-speak-btn';
     speak.addEventListener('click', toggleSpeak);
@@ -295,10 +295,17 @@
     injectCss();
     DOC.body.classList.add('pjsk-fs-on');
     ensureRoot();
+    if (S.root) S.root.style.display = '';
+    if (S.bar) S.bar.style.display = 'flex';
     lowerForeignLayers();
     if (S.btn) S.btn.style.display = 'none';
-    if (S.booted) playCurrent();
-    else toast('正在准备剧情界面…', 1800);
+    if (!S.booted) { toast('正在准备剧情界面…', 1800); return; }
+    post({ type: 'resume' });
+    // 已经就绪就别再推了：同一层剧本重推一次 = 从头重演一遍，
+    // 而玩家只是关掉又打开而已。只有「最近一层」跟上次播的不是同一层才重推。
+    var last = lastGameMes();
+    var wantId = last ? Number(last.id) : -1;
+    if (wantId !== S.curId) playCurrent();
   }
 
   /**
@@ -338,11 +345,15 @@
     restoreForeignLayers();
     if (S.btn) S.btn.style.display = '';
     if (S.speakOpen) toggleSpeak();
-    if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root);
-    if (S.bar && S.bar.parentNode) S.bar.parentNode.removeChild(S.bar);
-    if (S.speak && S.speak.parentNode) S.speak.parentNode.removeChild(S.speak);
-    S.root = S.frame = S.bar = S.speak = null;
-    S.booted = false;
+    // 只隐藏，不销毁。
+    // 销毁 iframe 等于把整个应用重新冷启动：重新拉素材索引、重新解模型、
+    // 重建 WebGL 上下文，一次 8~10 秒。玩家只是关掉看一眼聊天再打开而已，
+    // 画面应该原地停着，回来接着看。
+    post({ type: 'suspend' });
+    if (S.root) S.root.style.display = 'none';
+    if (S.bar) S.bar.style.display = 'none';
+    if (S.speak) S.speak.classList.remove('on');
+    S.speakOpen = false;
   }
 
   /** 打开时播什么：有进度就从最近一层剧本接着演，没有就播开场白 */

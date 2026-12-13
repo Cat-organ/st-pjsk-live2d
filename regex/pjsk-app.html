@@ -19,6 +19,37 @@
       width: 100%;
     }
 
+    /* ── 视口里「装得下」优先，而不是铺满 ──────────────────────────────
+       这一页在酒馆里是按 iframe 铺满视口显示的，而浏览器自己的标签栏、书签栏、
+       地址栏会占掉几十像素。播放器原本是 width:100% + aspect-ratio:16/9，
+       高度只按宽度算、不看可视区还剩多少 —— 于是在笔记本那种矮窗口里整页比
+       可视区还高：最下面那行台词被切掉，右边还多出一条滚动条。
+
+       改成 16:9 内接于视口（contain）：宽和高哪个先到就先按它缩，宁可上下
+       留黑边，也不裁内容。加 !important 是因为播放器自己的样式是 JS 后注入的，
+       同优先级会把它盖回去。手机竖屏（pjsdk-land，整个舞台要转 90°）不受影响。 */
+    html:not(.pjsdk-land),
+    html:not(.pjsdk-land) body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    html:not(.pjsdk-land) #stage {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    html:not(.pjsdk-land) .pjsk-player {
+      width: min(100%, calc(100vh * 16 / 9)) !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      flex: 0 0 auto;
+    }
+
     /* ── 手机竖屏：整个舞台顺时针转 90°，按横屏铺满 ────────────────────
        触发条件在 boot.js 里判（看的是设备屏幕：屏宽 < 540 且竖屏），
        这里只管摆位：#stage 做成「屏高 × 屏宽」，顺时针转 90° 之后它跑到
@@ -2768,7 +2799,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-13 15:28 (合并版)'
+    buildStamp: '2026-12-13 19:07 (合并版)'
   };
 </script>
   <style>
@@ -7107,7 +7138,8 @@
     };
   })();
   global.PJSK_HOST = HOST;
-  var endSent = false;   // 这一轮「演到最后一帧」只通知宿主一次
+  var endSent = false;
+  var hostAutoSaved = null;   // 全屏收起前的 AUTO 状态，回来时还回去   // 这一轮「演到最后一帧」只通知宿主一次
   var booted = false;    // boot() 跑完（素材索引、词表、播放器都好了）
   var queued = null;     // 内核还没就绪时宿主推下来的剧本，先存着
 
@@ -9695,7 +9727,12 @@
     favorReset();
     // 重播要重新读一遍这一楼：选项可能被选过，也可能是刚手改过的文本。
     // 收口后的正文只剩一支，另一支在 extra 里——先拼回来再播。
-    var text = readFromTavern() || readEmbedded() || app.rawText;
+    // 同层：楼层文本是宿主推下来的，这一页自己看不到聊天，readFromTavern() 拿不到；
+    // 而 readEmbedded() 是构建时嵌进 HTML 的那段开场白——让它优先，就会
+    // 点「重新播放」直接回到开场白。正在播的 app.rawText 才是这一轮的原文。
+    var text = (HOST.on)
+      ? (app.rawText || readFromTavern())
+      : (readFromTavern() || readEmbedded() || app.rawText);
     if (text && /<game>/i.test(text)) {
       var full = text;
       if (global.PJSK_BRANCH) {
@@ -10996,7 +11033,19 @@
     global.addEventListener('message', function (ev) {
       var d = ev.data;
       if (!d || d.source !== 'pjsk-host') return;
-      if (d.type === 'script' || d.type === 'intro') {
+      if (d.type === 'suspend') {
+        // 宿主把全屏层收起来了：常驻的页面不该在后台继续 AUTO 推进，
+        // 否则关掉看两眼聊天再回来，剧情已经跑完了
+        var p1 = app.player;
+        if (p1 && p1.setAuto) {
+          if (hostAutoSaved == null) hostAutoSaved = !!p1.auto;
+          p1.setAuto(false);
+        }
+      } else if (d.type === 'resume') {
+        var p2 = app.player;
+        if (p2 && p2.setAuto && hostAutoSaved != null) p2.setAuto(hostAutoSaved);
+        hostAutoSaved = null;
+      } else if (d.type === 'script' || d.type === 'intro') {
         hostScript(d);
       } else if (d.type === 'hello') {
         HOST.post({
