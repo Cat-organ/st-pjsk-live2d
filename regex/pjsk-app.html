@@ -19,39 +19,7 @@
       width: 100%;
     }
 
-    /* ── 视口里「装得下」优先，而不是铺满 ──────────────────────────────
-       只在「同层全屏」里生效：宿主（酒馆里那条 fullscreen.mjs）会用 postMessage
-       把它那边的真实可视区尺寸报过来，页面收到后给自己加 .pjsdk-fit。
 
-       为什么需要这个：这一页在酒馆里是 iframe，正常是多楼层方案，高度靠内容
-       撑开（撑多高 iframe 就多高）——所以这段只要不是 .pjsdk-fit 就不能碰，
-       否则内容撑不开、iframe 会塌。
-
-       而同层全屏时 iframe 是固定铺满视口的，此时 iframe 里的 innerHeight 未必
-       等于真实可见高度（跨站 iframe + 系统显示缩放会让它虚高），按 100vh 排版
-       就会把最下面那行台词排到屏幕外。于是改成按宿主给的 --pjsdk-fit-h 做
-       16:9 内接（contain）：宽高哪个先到就按哪个缩，宁可两边留黑边也不裁字。 */
-    html.pjsdk-fit,
-    html.pjsdk-fit body {
-      height: 100%;
-      overflow: hidden;
-    }
-
-    html.pjsdk-fit:not(.pjsdk-land) #stage {
-      height: var(--pjsdk-fit-h, 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    html.pjsdk-fit:not(.pjsdk-land) .pjsk-player {
-      width: min(100%, calc(var(--pjsdk-fit-h, 100vh) * 16 / 9)) !important;
-      max-width: 100% !important;
-      max-height: 100% !important;
-      aspect-ratio: 16 / 9 !important;
-      flex: 0 0 auto;
-    }
     /* ── 手机竖屏：整个舞台顺时针转 90°，按横屏铺满 ────────────────────
        触发条件在 boot.js 里判（看的是设备屏幕：屏宽 < 540 且竖屏），
        这里只管摆位：#stage 做成「屏高 × 屏宽」，顺时针转 90° 之后它跑到
@@ -104,7 +72,2268 @@
       transform: translate(100vw) rotate(90deg);
     }
 
-  </style>
+    /* ── 播放控制 ─────────────────────────────────────────────────────
+       AUTO 药丸压在播放器自带的 AutoSignal 上：位置和尺寸跟游戏原版完全一致
+       （1280x720 舞台坐标，右 42.67 / 下 16 / 133.33x32），所以切换时不会跳。
+         · 关闭时 —— 我们画一个暗一点、带描边的按钮，点一下切到自动播放；
+         · 打开时 —— 这一层变透明，露出下面游戏原版的「▶ AUTO」（三角形闪烁）。
+       按钮挂在 .pjsk-dialogue 里，对话框收起（.hidden）或按「非表示」隐藏时
+       会跟着一起走。 */
+    .pjsdk-auto {
+      position: absolute;
+      right: 42.67px;
+      bottom: 16px;
+      width: 133.33px;
+      height: 32px;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 17px;
+      border: 1px solid rgba(255, 255, 255, .24);
+      border-radius: 13.33px;
+      background: rgba(68, 68, 102, .45);
+      color: rgba(255, 255, 255, .72);
+      font-family: var(--pjsk-font-name);
+      font-size: 21.33px;
+      line-height: 1;
+      letter-spacing: -.04em;
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 3;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    /* 看着是 133x32，缩到小窗口时只有十几个像素高：命中区按当前缩放补到 44px
+       （--pjsdk-auto-pad 由 boot.js 按舞台缩放算出来，单位是舞台像素） */
+    .pjsdk-auto::after {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--pjsdk-auto-pad, 10px));
+    }
+
+    .pjsdk-auto-ico {
+      width: 15px;
+      height: 19.33px;
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+      opacity: .7;
+      transition: opacity .15s ease;
+    }
+
+    .pjsdk-auto:hover {
+      background: rgba(68, 68, 102, .82);
+      border-color: rgba(255, 255, 255, .45);
+      color: #fff;
+    }
+
+    .pjsdk-auto:hover .pjsdk-auto-ico {
+      opacity: 1;
+    }
+
+    .pjsdk-auto:active {
+      transform: scale(.97);
+    }
+
+    .pjsdk-auto:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .7);
+      outline-offset: 3px;
+    }
+
+    /* 自动播放中：让位给游戏原版的药丸，只留一个透明的点击层 */
+    .pjsk-dialogue.auto .pjsdk-auto,
+    .pjsk-dialogue.auto .pjsdk-auto:hover {
+      background: transparent;
+      border-color: transparent;
+      color: transparent;
+    }
+
+    .pjsk-dialogue.auto .pjsdk-auto-ico {
+      opacity: 0;
+    }
+
+    .pjsk-dialogue.auto .pjsdk-auto:hover {
+      border-color: rgba(255, 255, 255, .3);
+    }
+
+    /* 对话框收起来的时候，别留一个看不见却能点的按钮 */
+    .pjsk-dialogue.hidden .pjsdk-auto {
+      pointer-events: none;
+    }
+
+    /* 第一次看到播放器时给一句说明，几秒后自己淡出（只出现一次）。
+       放在 .pjsk-player 里而不是舞台里，这样缩到很小时字也不会糊。 */
+    .pjsdk-hint {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-width: calc(100% - 24px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 20, .62);
+      border: 1px solid rgba(255, 255, 255, .16);
+      color: rgba(255, 255, 255, .88);
+      font-family: var(--pjsk-font-body);
+      font-size: 13px;
+      line-height: 1.25;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .3s ease;
+    }
+
+    .pjsdk-hint.in {
+      opacity: 1;
+    }
+
+    /* ── 右上角菜单 ───────────────────────────────────────────────────
+       按钮照游戏原版 UIPartsMenuButton：白圆 64x64、右 10.67 / 上 10.67，
+       中间三个点（icon_menu_story 当遮罩，颜色用游戏的墨色 68,68,102）。
+       面板照 ScenarioMenu：贴住右上角，261.33 宽，只有左下角是圆角。 */
+    .pjsdk-menu {
+      position: absolute;
+      right: 10.67px;
+      top: 10.67px;
+      width: 64px;
+      height: 64px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: var(--pjsdk-circle) center / 100% 100% no-repeat;
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 6;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    /* 三个点 */
+    .pjsdk-menu::after {
+      content: "";
+      position: absolute;
+      left: 14.67px;
+      top: 28px;
+      width: 34.67px;
+      height: 8px;
+      background: rgb(68, 68, 102);
+      -webkit-mask: var(--pjsdk-dots) center / 100% 100% no-repeat;
+      mask: var(--pjsdk-dots) center / 100% 100% no-repeat;
+      transition: background .12s ease;
+    }
+
+    .pjsdk-menu:hover::after {
+      background: rgb(32, 32, 56);
+    }
+
+    .pjsdk-menu:active {
+      transform: scale(.94);
+    }
+
+    /* 缩到小窗口时圆钮只有十几像素：命中区补到 44px，视觉不动 */
+    .pjsdk-menu::before {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--pjsdk-menu-pad, 10px));
+    }
+
+    .pjsdk-menu:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .8);
+      outline-offset: 3px;
+    }
+
+    /* 面板打开时圆钮让位给面板里的 ✕（位置完全重合，看起来就是按钮变成了 ✕） */
+    .pjsdk-menu.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ── 全屏按钮：挂在菜单圆钮正下方（同款 64×64 圆底），z 比面板低一层 ──
+       图标走 mask，跟菜单的三点同一套做法：颜色由 background 决定，
+       白色圆底上才能看清，hover 也能跟着变深。 */
+    .pjsdk-full {
+      position: absolute;
+      right: 10.67px;
+      top: 82.67px;
+      width: 64px;
+      height: 64px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: var(--pjsdk-circle) center / 100% 100% no-repeat;
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 6;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    .pjsdk-full::after {
+      content: "";
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      width: 28px;
+      height: 28px;
+      background: rgb(68, 68, 102);
+      -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNOSA0SDUuNUExLjUgMS41IDAgMCAwIDQgNS41VjlNMTUgNGgzLjVBMS41IDEuNSAwIDAgMSAyMCA1LjVWOU0yMCAxNXYzLjVhMS41IDEuNSAwIDAgMS0xLjUgMS41SDE1TTkgMjBINS41QTEuNSAxLjUgMCAwIDEgNCAxOC41VjE1Jy8+PC9zdmc+") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNOSA0SDUuNUExLjUgMS41IDAgMCAwIDQgNS41VjlNMTUgNGgzLjVBMS41IDEuNSAwIDAgMSAyMCA1LjVWOU0yMCAxNXYzLjVhMS41IDEuNSAwIDAgMS0xLjUgMS41SDE1TTkgMjBINS41QTEuNSAxLjUgMCAwIDEgNCAxOC41VjE1Jy8+PC9zdmc+") center / 100% 100% no-repeat;
+      transition: background .12s ease;
+    }
+
+    /* 已全屏：换成「收回来」的四角 */
+    .pjsdk-full.on::after {
+      -webkit-mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNNCA5aDMuNUExLjUgMS41IDAgMCAwIDkgNy41VjRNMjAgOWgtMy41QTEuNSAxLjUgMCAwIDEgMTUgNy41VjRNMTUgMjB2LTMuNWExLjUgMS41IDAgMCAxIDEuNS0xLjVIMjBNOSAyMHYtMy41QTEuNSAxLjUgMCAwIDAgNy41IDE1SDQnLz48L3N2Zz4=") center / 100% 100% no-repeat;
+      mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNNCA5aDMuNUExLjUgMS41IDAgMCAwIDkgNy41VjRNMjAgOWgtMy41QTEuNSAxLjUgMCAwIDEgMTUgNy41VjRNMTUgMjB2LTMuNWExLjUgMS41IDAgMCAxIDEuNS0xLjVIMjBNOSAyMHYtMy41QTEuNSAxLjUgMCAwIDAgNy41IDE1SDQnLz48L3N2Zz4=") center / 100% 100% no-repeat;
+    }
+
+    .pjsdk-full:hover::after {
+      background: rgb(32, 32, 56);
+    }
+
+    .pjsdk-full:active {
+      transform: scale(.96);
+    }
+
+    .pjsdk-full.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 「非表示」时跟菜单按钮一起藏起来 */
+    .pjsk-stage.ui-hidden .pjsdk-full {
+      visibility: hidden;
+    }
+
+    .pjsdk-full:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .85);
+      outline-offset: 3px;
+    }
+
+    /* ── 借图场景的左上角地点牌 ──
+       尺寸/配色照播放器自带的 PlaceInfo（UILayer/TopLeft2）：
+       386.67×42.67 的 rgba(68,68,102,.8) 条 + 101.33 的渐隐尾巴，字 26.67 白。
+       默认整条推到画面外，加 .on 才滑进来（0.2s OutQuart，跟播放器一致）。 */
+    .pjsdk-place {
+      position: absolute;
+      left: 0;
+      top: 20.67px;
+      width: 386.67px;
+      height: 42.67px;
+      z-index: 5;
+      pointer-events: none;
+      background: rgba(68, 68, 102, .8);
+      transform: translateX(-488px);
+      transition: transform .2s cubic-bezier(.25, .46, .45, .94);
+    }
+
+    .pjsdk-place::after {
+      content: "";
+      position: absolute;
+      left: 100%;
+      top: 0;
+      width: 101.33px;
+      height: 100%;
+      background: linear-gradient(to right, rgba(68, 68, 102, .8), rgba(68, 68, 102, 0));
+    }
+
+    .pjsdk-place.on {
+      transform: translateX(0);
+    }
+
+    .pjsdk-place-text {
+      position: absolute;
+      left: 26.67px;
+      top: 0;
+      width: 346.67px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+      font: 26.67px/1 var(--pjsk-font-body);
+      color: #fff;
+    }
+
+    /* 「非表示」时跟菜单一起藏起来 */
+    .pjsk-stage.ui-hidden .pjsdk-place {
+      visibility: hidden;
+    }
+
+    /* 面板打开时铺一层透明的“点外面关掉” */
+    .pjsdk-menu-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      pointer-events: auto;
+    }
+
+    .pjsdk-menu-backdrop.open {
+      display: block;
+    }
+
+    /* 面板本体只管高度动画，留白放在 .pjsdk-menu-inner 上。
+       ⚠ 留白千万别放这层：box-sizing 是 border-box，height:0 遇上 padding
+       会被撑成 padding 那么高（96px），收起时右上角就常驻一条半透明底色。 */
+    .pjsdk-menu-panel {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 261.33px;
+      height: 0;
+      z-index: 7;
+      overflow: hidden;
+      background: rgba(68, 68, 102, .5);
+      border-bottom-left-radius: 20px;
+      pointer-events: none;
+      transition: height .167s cubic-bezier(.333, 0, .667, 1);
+    }
+
+    .pjsdk-menu-panel.open {
+      height: var(--pjsdk-menu-h, 264.4px);
+      pointer-events: auto;
+    }
+
+    .pjsdk-menu-inner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      /* 按钮多了，间距收紧（原来是 40.4）：整块面板从 681 收到 575 左右 */
+      gap: 20px;
+      padding: 64px 0 26px;
+    }
+
+    .pjsdk-menu-inner > * {
+      opacity: 0;
+      transition: opacity .167s cubic-bezier(.333, 0, .667, 1);
+    }
+
+    .pjsdk-menu-panel.open .pjsdk-menu-inner > * {
+      opacity: 1;
+    }
+
+    /* 关闭 ✕：正好落在圆钮的位置上（圆钮 64x64 / 右 10.67 / 上 10.67），
+       所以点开面板时看着就是那颗圆钮变成了 ✕ */
+    .pjsdk-menu-close {
+      position: absolute;
+      right: 10.67px;
+      top: 10.67px;
+      width: 64px;
+      height: 64px;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .pjsdk-menu-close::before,
+    .pjsdk-menu-close::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 30px;
+      height: 3px;
+      margin: -1.5px 0 0 -15px;
+      border-radius: 2px;
+      background: #fff;
+    }
+
+    .pjsdk-menu-close::before {
+      transform: rotate(45deg);
+    }
+
+    .pjsdk-menu-close::after {
+      transform: rotate(-45deg);
+    }
+
+    .pjsdk-menu-close:hover::before,
+    .pjsdk-menu-close:hover::after {
+      background: rgba(255, 255, 255, .75);
+    }
+
+    /* 面板里的按钮：白底圆角，图标在文字左边 */
+    .pjsdk-menu-btn {
+      position: relative;
+      flex: 0 0 auto;
+      width: 186.67px;
+      height: 64px;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border: 0;
+      border-radius: 10.67px;
+      background: #fff;
+      color: rgb(68, 68, 102);
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 21.33px;
+      line-height: 1;
+      letter-spacing: .02em;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, .18);
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .1s ease, filter .1s ease;
+    }
+    .pjsdk-menu-btn:hover {
+      filter: brightness(.96);
+    }
+
+    .pjsdk-menu-btn:active {
+      transform: scale(.97);
+    }
+
+    .pjsdk-menu-btn:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .85);
+      outline-offset: 2px;
+    }
+
+    .pjsdk-menu-ic {
+      flex: 0 0 auto;
+      background: currentColor;
+    }
+
+    /* ▶：跟 AUTO 药丸同一个三角形 */
+    .pjsdk-menu-ic.play {
+      width: 17px;
+      height: 22px;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+
+    /* 记录：三个点 + 三条线（游戏那套日志图标，用遮罩上色） */
+    .pjsdk-menu-ic.log {
+      width: 26px;
+      height: 16px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 32'%3E%3Ccircle cx='5' cy='5' r='4'/%3E%3Ccircle cx='5' cy='16' r='4'/%3E%3Ccircle cx='5' cy='27' r='4'/%3E%3Crect x='14' y='2' width='36' height='6' rx='3'/%3E%3Crect x='14' y='13' width='36' height='6' rx='3'/%3E%3Crect x='14' y='24' width='36' height='6' rx='3'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 32'%3E%3Ccircle cx='5' cy='5' r='4'/%3E%3Ccircle cx='5' cy='16' r='4'/%3E%3Ccircle cx='5' cy='27' r='4'/%3E%3Crect x='14' y='2' width='36' height='6' rx='3'/%3E%3Crect x='14' y='13' width='36' height='6' rx='3'/%3E%3Crect x='14' y='24' width='36' height='6' rx='3'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 地图：定位针，中间镂空（evenodd 抠出圆孔） */
+    .pjsdk-menu-ic.map {
+      width: 22px;
+      height: 26px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill-rule='evenodd' d='M16 1C7.7 1 1 7.6 1 15.8 1 27 16 39 16 39s15-12 15-23.2C31 7.6 24.3 1 16 1zm0 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill-rule='evenodd' d='M16 1C7.7 1 1 7.6 1 15.8 1 27 16 39 16 39s15-12 15-23.2C31 7.6 24.3 1 16 1zm0 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 剧情：一本摊开的书（两页中间留缝） */
+    .pjsdk-menu-ic.story {
+      width: 24px;
+      height: 22px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 好感：一颗心 */
+    .pjsdk-menu-ic.aff {
+      width: 24px;
+      height: 22px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 29'%3E%3Cpath d='M16 28.5C15.4 28.5 14.9 28.3 14.4 27.9C12.9 26.7 11.4 25.5 10 24.4C6.3 21.4 3.2 18.8 1.6 15.8C-0.2 12.5 -0.4 8.8 1.3 5.9C3.1 2.7 6.4 0.8 9.9 0.8C12.2 0.8 14.4 1.7 16 3.3C17.6 1.7 19.8 0.8 22.1 0.8C25.6 0.8 28.9 2.7 30.7 5.9C32.4 8.8 32.2 12.5 30.4 15.8C28.8 18.8 25.7 21.4 22 24.4C20.6 25.5 19.1 26.7 17.6 27.9C17.1 28.3 16.6 28.5 16 28.5Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 29'%3E%3Cpath d='M16 28.5C15.4 28.5 14.9 28.3 14.4 27.9C12.9 26.7 11.4 25.5 10 24.4C6.3 21.4 3.2 18.8 1.6 15.8C-0.2 12.5 -0.4 8.8 1.3 5.9C3.1 2.7 6.4 0.8 9.9 0.8C12.2 0.8 14.4 1.7 16 3.3C17.6 1.7 19.8 0.8 22.1 0.8C25.6 0.8 28.9 2.7 30.7 5.9C32.4 8.8 32.2 12.5 30.4 15.8C28.8 18.8 25.7 21.4 22 24.4C20.6 25.5 19.1 26.7 17.6 27.9C17.1 28.3 16.6 28.5 16 28.5Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 跳过：⏭ 两个三角 + 收尾的竖条（跟「快进」那类图标一个意思） */
+    .pjsdk-menu-ic.skip {
+      width: 26px;
+      height: 20px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M0 1.4 13.4 12 0 22.6Z M15 1.4 28.4 12 15 22.6Z M30.4 1.4H34V22.6H30.4Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M0 1.4 13.4 12 0 22.6Z M15 1.4 28.4 12 15 22.6Z M30.4 1.4H34V22.6H30.4Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 更多：三个点（竖着排，跟右上角那颗圆钮的三个点是同一个意思） */
+    .pjsdk-menu-ic.more {
+      width: 20px;
+      height: 20px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='4.6' r='2.6'/%3E%3Ccircle cx='12' cy='12' r='2.6'/%3E%3Ccircle cx='12' cy='19.4' r='2.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='4.6' r='2.6'/%3E%3Ccircle cx='12' cy='12' r='2.6'/%3E%3Ccircle cx='12' cy='19.4' r='2.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 记录 / 跳过：一行两个小方块（照游戏里「隐藏 / 记录」那组按钮：
+       图标在上、字在下，白底圆角，比横排药丸占地方小） */
+    .pjsdk-menu-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .pjsdk-menu-sq {
+      flex-direction: column;
+      width: 68px;
+      height: 68px;
+      gap: 6px;
+      padding: 0;
+      border-radius: 13px;
+      font-size: 15px;
+      letter-spacing: .04em;
+    }
+
+    .pjsdk-menu-sq .pjsdk-menu-ic {
+      width: 24px;
+      height: 18px;
+    }
+
+    .pjsdk-menu-sq .pjsdk-menu-ic.skip {
+      width: 26px;
+      height: 18px;
+    }
+
+    /* 播放速度：标题 + 四个小药丸，选中的那个用游戏里「已开启」的粉色 */
+    .pjsdk-menu-speed {
+      width: 186.67px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pjsdk-menu-speed-label {
+      padding-left: 2px;
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1;
+      letter-spacing: .02em;
+      color: rgba(255, 255, 255, .92);
+    }
+
+    .pjsdk-menu-chips {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pjsdk-chip {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 38px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      color: rgb(68, 68, 102);
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, .18);
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .12s ease, color .12s ease, transform .1s ease;
+    }
+
+    .pjsdk-chip:hover {
+      filter: brightness(.96);
+    }
+
+    .pjsdk-chip:active {
+      transform: scale(.95);
+    }
+
+    .pjsdk-chip.on {
+      background: rgb(255, 119, 170);
+      color: #fff;
+    }
+
+    .pjsdk-chip:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .85);
+      outline-offset: 2px;
+    }
+
+    /* ── 一处通用的「确认吗？」小弹窗（目前只有跳过在用） ──────────────
+       盖住整个舞台，点卡片外面 / 取消 = 关掉。z-index 压在菜单面板（7）之上。 */
+    .pjsdk-confirm {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      display: none;
+      place-items: center;
+      background: rgba(20, 22, 34, .56);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      font-family: var(--pjsk-cjk-bold);
+      pointer-events: auto;
+    }
+
+    .pjsdk-confirm.open {
+      display: grid;
+    }
+
+    .pjsdk-confirm-card {
+      box-sizing: border-box;
+      width: 420px;
+      padding: 24px 26px 20px;
+      border-radius: 16px;
+      background: rgba(38, 41, 62, .97);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .14);
+      color: #fff;
+      text-align: center;
+      animation: pjsdk-confirm-in .16s cubic-bezier(.22, .9, .28, 1) both;
+    }
+
+    @keyframes pjsdk-confirm-in {
+      from { opacity: 0; transform: translateY(8px) scale(.97); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .pjsdk-confirm-title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+
+    .pjsdk-confirm-text {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, .72);
+    }
+
+    .pjsdk-confirm-ops {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .pjsdk-confirm-ops button {
+      min-width: 108px;
+      height: 42px;
+      margin: 0;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 99px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: filter .12s ease, transform .1s ease;
+    }
+
+    .pjsdk-confirm-ops button:active {
+      transform: scale(.96);
+    }
+
+    .pjsdk-confirm-cancel {
+      background: rgba(255, 255, 255, .14);
+      color: rgba(255, 255, 255, .86);
+    }
+
+    .pjsdk-confirm-cancel:hover {
+      background: rgba(255, 255, 255, .22);
+    }
+
+    .pjsdk-confirm-ok {
+      background: #77eddd;
+      color: #21323f;
+    }
+
+    .pjsdk-confirm-ok:hover {
+      filter: brightness(1.06);
+    }
+
+    /* ── 剧情信息条：这一轮在演哪条剧情线（左下角） ──────────────────
+       读 MVU 的 stat_data.story（AI 写在 <story> 标签里的那句
+       「ick一箱：叩响未来！！; 第一话：征兆」），没有剧情时整条不显示。 */
+    .pjsdk-storychip {
+      position: absolute;
+      left: 22px;
+      bottom: 16px;
+      z-index: 4;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: 600px;
+      box-sizing: border-box;
+      padding: 8px 15px 8px 12px;
+      border-radius: 9px;
+      border-left: 3px solid rgba(119, 237, 221, .9);
+      background: rgba(22, 24, 38, .62);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+      color: #fff;
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .pjsdk-storychip.show {
+      display: flex;
+    }
+
+    /* 开头那颗「剧情」：小号青色，替代认不出来的书本图标 */
+    .pjsdk-storychip-k {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      color: #77eddd;
+    }
+
+    .pjsdk-storychip-name {
+      font-size: 15px;
+      letter-spacing: .02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pjsdk-storychip-ch {
+      flex: 0 0 auto;
+      padding-left: 9px;
+      border-left: 1px solid rgba(255, 255, 255, .28);
+      font-size: 12.5px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, .74);
+      white-space: nowrap;
+    }
+
+    /* 只有一句话（没有分号）时不出这根竖线 */
+    .pjsdk-storychip-ch:empty {
+      display: none;
+    }
+
+    /* ── 更多功能：学年人设开关 ─────────────────────────────────────── */
+    .pjsdk-more {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      display: none;
+      place-items: center;
+      background: rgba(20, 22, 34, .56);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      font-family: var(--pjsk-cjk-bold);
+      pointer-events: auto;
+    }
+
+    .pjsdk-more.open {
+      display: grid;
+    }
+
+    .pjsdk-more-card {
+      box-sizing: border-box;
+      width: 520px;
+      max-height: calc(100% - 36px);
+      overflow-y: auto;
+      padding: 26px 28px 22px;
+      border-radius: 16px;
+      background: rgba(34, 37, 56, .98);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .13);
+      color: #fff;
+      animation: pjsdk-confirm-in .16s cubic-bezier(.22, .9, .28, 1) both;
+    }
+
+    .pjsdk-more-title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: .06em;
+    }
+
+    .pjsdk-more-sub {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 400;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, .6);
+    }
+
+    .pjsdk-more-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .06);
+    }
+
+    .pjsdk-more-row + .pjsdk-more-row {
+      margin-top: 9px;
+    }
+
+    .pjsdk-more-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+
+    .pjsdk-more-label small {
+      display: block;
+      margin-top: 5px;
+      font-size: 11.5px;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: rgba(255, 255, 255, .52);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 开关：一个胶囊 + 圆钮，开的时候整颗变青 */
+    .pjsdk-switch {
+      position: relative;
+      flex: 0 0 auto;
+      width: 52px;
+      height: 30px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .18);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .16s ease;
+    }
+
+    .pjsdk-switch::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+      transition: transform .16s cubic-bezier(.22, .9, .28, 1);
+    }
+
+    .pjsdk-switch.on {
+      background: #77eddd;
+    }
+
+    .pjsdk-switch.on::after {
+      transform: translateX(22px);
+    }
+
+    .pjsdk-switch:disabled {
+      opacity: .45;
+      cursor: default;
+    }
+
+    .pjsdk-switch.busy::after {
+      animation: pjsdk-switch-pulse .7s ease-in-out infinite;
+    }
+
+    @keyframes pjsdk-switch-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .35; }
+    }
+
+    .pjsdk-more-note {
+      margin-top: 14px;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.75;
+      color: rgba(255, 255, 255, .5);
+    }
+
+    .pjsdk-more-ops {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .pjsdk-more-ops button {
+      min-width: 104px;
+      height: 40px;
+      margin: 0;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .14);
+      color: rgba(255, 255, 255, .88);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pjsdk-more-ops button:hover {
+      background: rgba(255, 255, 255, .22);
+    }
+
+    /* ── 记录（本轮的台词） ─────────────────────────────────────────── */
+    .pjsdk-log {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      flex-direction: column;
+      background: rgba(68, 68, 102, .8);
+      color: #fff;
+      font-family: var(--pjsk-font-body);
+      pointer-events: auto;
+      animation: pjsdk-fade-in .16s ease both;
+    }
+
+    .pjsdk-log.open {
+      display: flex;
+    }
+
+    @keyframes pjsdk-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* 滚的是里面这层，✕ 和背景不跟着滚 */
+    .pjsdk-log-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 24px 104px 40px;
+    }
+
+    .pjsdk-log-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .pjsdk-log-list::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, .1);
+    }
+
+    .pjsdk-log-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, .55);
+      border-radius: 4px;
+    }
+
+    .pjsdk-log-close,
+    .pjsdk-map-close {
+      position: absolute;
+      right: 16px;
+      top: 12px;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .pjsdk-log-close::before,
+    .pjsdk-log-close::after,
+    .pjsdk-map-close::before,
+    .pjsdk-map-close::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 3px;
+      margin: -1.5px 0 0 -17px;
+      border-radius: 2px;
+      background: #fff;
+    }
+
+    .pjsdk-log-close::before,
+    .pjsdk-map-close::before {
+      transform: rotate(45deg);
+    }
+
+    .pjsdk-log-close::after,
+    .pjsdk-map-close::after {
+      transform: rotate(-45deg);
+    }
+
+    .pjsdk-log-close:hover::before,
+    .pjsdk-log-close:hover::after,
+    .pjsdk-map-close:hover::before,
+    .pjsdk-map-close:hover::after {
+      background: rgba(255, 255, 255, .7);
+    }
+
+    .pjsdk-log-row {
+      position: relative;
+      display: flex;
+      gap: 24px;
+      padding: 20px 0 22px;
+    }
+
+    /* 每句之间一条两头淡出的分隔线 */
+    .pjsdk-log-row + .pjsdk-log-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1.33px;
+      background: linear-gradient(to right,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, .6) 5%,
+        rgba(255, 255, 255, .6) 95%,
+        rgba(255, 255, 255, 0));
+    }
+
+    .pjsdk-log-face {
+      flex: 0 0 auto;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: rgba(255, 255, 255, .16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--pjsk-cjk-bold);
+      font-size: 34px;
+      line-height: 1;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* 旁白没有头像，但文字要和上面的对齐 */
+    .pjsdk-log-face.blank {
+      background: transparent;
+    }
+
+    .pjsdk-log-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-top: 2px;
+    }
+
+    .pjsdk-log-name {
+      font-family: var(--pjsk-font-name);
+      font-size: 26px;
+      line-height: 1.1;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    .pjsdk-log-text {
+      font-size: 26.67px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* 每句右下角的「前往本句」：跳回这句重演 */
+    .pjsdk-log-row {
+      padding-right: 148px;
+    }
+
+    .pjsdk-log-go {
+      position: absolute;
+      right: 0;
+      bottom: 18px;
+      margin: 0;
+      padding: 9px 18px;
+      border: 1.33px solid rgba(255, 255, 255, .5);
+      border-radius: 999px;
+      background: rgba(68, 68, 102, .55);
+      color: #fff;
+      font-family: var(--pjsk-font-body);
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: .02em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background .12s ease, transform .12s ease;
+    }
+
+    .pjsdk-log-go:hover {
+      background: rgba(120, 120, 190, .8);
+    }
+
+    .pjsdk-log-go:active {
+      transform: scale(.96);
+    }
+
+    .pjsdk-log-go:disabled {
+      opacity: .4;
+      cursor: default;
+    }
+
+    .pjsdk-log-empty {
+      padding: 80px 0;
+      text-align: center;
+      font-size: 24px;
+      color: rgba(255, 255, 255, .65);
+    }
+
+    /* ── 世界地图（右上角菜单 → 地图） ────────────────────────────────
+       底图 worldmap.png 是 2048×1323，按 1280 宽铺满、贴着底边放：
+       上面切掉的一百来像素全是天空，七个地点一个都不少。
+       地点精灵按百分比定位，所以任何窗口尺寸下都对得上。 */
+    .pjsdk-map {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      overflow: hidden;
+      background: #bfe6f4;
+      pointer-events: auto;
+      animation: pjsdk-fade-in .16s ease both;
+    }
+
+    .pjsdk-map.open {
+      display: block;
+    }
+
+    /* 按 1280 宽铺满，纵向把「有内容的这一段」（y 143~1292）对到舞台中间：
+       上下各切掉一点天空和马路，七个地点刚好全在画面里。 */
+    .pjsdk-map-canvas {
+      position: absolute;
+      left: 0;
+      bottom: -18px;
+      width: 100%;
+      aspect-ratio: 2048 / 1323;
+    }
+
+    .pjsdk-map-base {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    /* 一个地点 = 精灵图 + 底下的名字牌，整块都能点（下一轮接功能） */
+    .pjsdk-map-place {
+      position: absolute;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pjsdk-map-place > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+      -webkit-user-drag: none;
+      transition: filter .15s ease, transform .15s ease;
+    }
+
+    .pjsdk-map-place:hover > img {
+      filter: drop-shadow(0 0 12px rgba(255, 255, 255, .95)) brightness(1.06);
+    }
+
+    .pjsdk-map-place:active > img {
+      transform: scale(.985);
+    }
+
+    .pjsdk-map-place:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+
+    /* 名字牌：#444466 圆角方块，白字。按参考图（地图.jpg）复原：字号加大，
+       牌子上缘压在精灵图下缘上方约 1/3 牌高处——游戏里牌子是搭在建筑底上的。
+       舞台是 1280×720 设计稿整体缩放，这里写死 px 就是随画面等比。 */
+    .pjsdk-map-label {
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translate(-50%, -35%);
+      padding: 4px 13px 6px;
+      border-radius: 7px;
+      background: #444466;
+      color: #fff;
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 22px;
+      line-height: 1.2;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(30, 30, 50, .28);
+    }
+
+    /* 贴着底边的地点（宫益坂女子学园）：名字牌整个翻进精灵图内侧，否则会被舞台切掉 */
+    .pjsdk-map-place.low .pjsdk-map-label {
+      top: auto;
+      bottom: 10px;
+      transform: translateX(-50%);
+    }
+
+    /* 随机事件气泡：照地图.jpg 的事件 UI —— 深色胶囊里摆头像，浮在地点上方。
+       居中必须用外层 anchor + flex，不能直接 left:50% + translate(-50%)：
+       气泡比按钮宽时（音乐商店 84px 是最窄的），Chromium 会把背景整个画丢、
+       只剩头像（2026-11-02 实测复现，改 flex 居中就好）。
+       pointer-events:none，点了算点地点本身；z-index:3 抬到相邻精灵上面。 */
+    .pjsdk-map-event-anchor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% - 16px);
+      display: flex;
+      justify-content: center;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .pjsdk-map-event {
+      position: relative;
+      flex: none;             /* 作为 anchor 的子项不许被压扁（音乐商店 84px 比 4 人胶囊窄） */
+      min-width: max-content; /* 双保险：flex 子项的自动最小尺寸不可靠，显式按内容宽 */
+      display: flex;
+      gap: 1px;
+      padding: 2px;
+      border-radius: 999px;
+      background: #444466;
+      border: 2px solid rgba(255, 255, 255, .92);
+      box-shadow: 0 3px 8px rgba(30, 30, 50, .35);
+      animation: pjsdk-map-bob 2.6s ease-in-out infinite alternate;
+    }
+
+    .pjsdk-map-event::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      width: 9px;
+      height: 9px;
+      transform: translate(-50%, -55%) rotate(45deg);
+      background: #444466;
+      border-right: 2px solid rgba(255, 255, 255, .92);
+      border-bottom: 2px solid rgba(255, 255, 255, .92);
+    }
+
+    /* 头像图是圆形、四角透明的，不能给 img 设背景色（会露出深色方角） */
+    .pjsdk-map-event img {
+      display: block;
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    @keyframes pjsdk-map-bob {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-4px); }
+    }
+
+    /* 顶边放不下的地点（菲尼克斯乐园）：气泡翻到精灵图内侧，否则被面板顶切掉 */
+    .pjsdk-map-place.hi .pjsdk-map-event-anchor {
+      bottom: auto;
+      top: 10px;
+    }
+
+    /* 前往弹窗：确认了才发「用户决定前往…」；点背景 / 取消收掉不发送。
+       z 要压过「更多地点」面板（12）和模糊背景（11）——从地图行/面板行都能打开它 */
+    .pjsdk-map-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      background: rgba(20, 20, 35, .45);
+    }
+
+    .pjsdk-map-modal.open {
+      display: block;
+    }
+
+    .pjsdk-map-dialog {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(430px, 88%);
+      padding: 18px 20px 16px;
+      border-radius: 14px;
+      background: rgba(68, 68, 102, .96);
+      color: #fff;
+      font-family: var(--pjsk-cjk-bold);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .4);
+    }
+
+    .pjsdk-map-dialog-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .pjsdk-map-dialog-who {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .pjsdk-map-dialog-who.show {
+      display: flex;
+    }
+
+    .pjsdk-map-dialog-who img {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .pjsdk-map-dialog-input {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 9px;
+      outline: none;
+      background: rgba(255, 255, 255, .94);
+      color: #2c2c44;
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    .pjsdk-map-dialog-input::placeholder {
+      color: #8a8aa8;
+    }
+
+    .pjsdk-map-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .pjsdk-map-dialog-actions button {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 20px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pjsdk-map-dialog-cancel {
+      background: rgba(255, 255, 255, .18);
+      color: #fff;
+    }
+
+    .pjsdk-map-dialog-cancel:hover {
+      background: rgba(255, 255, 255, .3);
+    }
+
+    .pjsdk-map-dialog-go {
+      background: #43d3c5;
+      color: #123c3d;
+    }
+
+    .pjsdk-map-dialog-go:hover {
+      background: #5cdcd0;
+    }
+
+    /* 舞台顶部的小气泡提示（发送结果；挂在舞台层，地图关掉也看得见） */
+    .pjsdk-toast {
+      position: absolute;
+      left: 50%;
+      top: 13%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(30, 30, 50, .88);
+      color: #fff;
+      font-family: var(--pjsk-cjk-bold);
+      font-size: 14px;
+      letter-spacing: .03em;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: pjsdk-fade-in .16s ease both;
+    }
+
+    .pjsdk-toast.gone {
+      opacity: 0;
+      transition: opacity .5s ease;
+    }
+
+    /* ── 更多地点：右下角按钮 + 模糊背景 + 右侧面板 ──
+       面板展开时整张地图模糊（效果.png），行样式迁自工作区根目录 tab-demo.html
+       （薄荷绿撕边丝带 + 白色圆角块；em 基准写在本行 font-size 上，想缩放改它）。 */
+    .pjsdk-map-more-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      display: none;
+      background: rgba(216, 226, 240, .34);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+    }
+
+    .pjsdk-map-more-backdrop.open {
+      display: block;
+    }
+
+    .pjsdk-map-more-btn {
+      position: absolute;
+      right: 18px;
+      bottom: 16px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 20px;
+      border: 0;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .94);
+      color: #3c3e58;
+      font-family: var(--pjsk-cjk-bold);
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(30, 30, 50, .3);
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pjsdk-map-more-btn:hover {
+      filter: brightness(1.03);
+    }
+
+    .pjsdk-map-more-btn:active {
+      transform: scale(.98);
+    }
+
+    .pjsdk-map-more-btn svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
+
+    .pjsdk-map-more-panel {
+      position: absolute;
+      top: 54px;
+      right: 14px;
+      bottom: 88px;
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      width: 442px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(238, 242, 250, .38);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      box-shadow: 0 8px 30px rgba(30, 30, 50, .18);
+    }
+
+    .pjsdk-map-more-panel.open {
+      display: flex;
+    }
+
+    /* 选项卡滑块： activating 的那半边是白色胶囊 */
+    .pjsdk-map-more-tabs {
+      display: flex;
+      margin-bottom: 12px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(104, 110, 140, .28);
+    }
+
+    .pjsdk-map-more-tab {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      border: 0;
+      margin: 0;
+      padding: 9px 0;
+      border-radius: 999px;
+      background: none;
+      font-family: var(--pjsk-cjk-bold);
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: rgba(70, 74, 104, .72);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .16s ease, color .16s ease;
+    }
+
+    .pjsdk-map-more-tab.on {
+      background: rgba(255, 255, 255, .95);
+      color: #3c3e58;
+      box-shadow: 0 2px 6px rgba(30, 30, 50, .16);
+    }
+
+    .pjsdk-map-more-lists {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pjsdk-map-more-list {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      height: 100%;
+      overflow-y: auto;
+      padding: 2px 6px 2px 2px;
+    }
+
+    .pjsdk-map-more-list.on {
+      display: flex;
+    }
+
+    .pjsdk-map-more-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .pjsdk-map-more-list::-webkit-scrollbar-thumb {
+      border-radius: 3px;
+      background: rgba(90, 95, 125, .35);
+    }
+
+    /* 地点行 = 薄荷绿撕边丝带（地点名）+ 白色圆角块（事件头像，无纹理）。 */
+    .pjsdk-place-row {
+      display: inline-flex;
+      align-items: stretch;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font-size: 22px;              /* ★ 缩放开关：行高 = 1.6905em ≈ 37px */
+      line-height: 1;
+      font-weight: 800;
+      font-family: var(--pjsk-cjk-bold);
+      color: #434562;               /* 文字深藏青 */
+      text-decoration: none;
+      user-select: none;
+      -webkit-user-select: none;
+      appearance: none;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pjsdk-place-row:hover {
+      filter: brightness(1.04);
+    }
+
+    .pjsdk-place-row:active {
+      filter: brightness(.96);
+    }
+
+    .pjsdk-place-row__tape {
+      position: relative;
+      z-index: 2;                   /* 右端毛边压在白色头像块上 */
+      box-sizing: border-box;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 1.6905em;             /* 71px @42 基准 */
+      padding: 0 10px;
+      background:
+        /* 撕边毛边晕：沿撕纸路径描一圈淡薄荷，外半被遮罩裁掉，只留内侧 1~2px */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 529 71' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23bfe2db' stroke-opacity='.55' stroke-width='2.5' stroke-linejoin='round' vector-effect='non-scaling-stroke' d='M3 0C3.7 1 4.3 4 5 6C5.7 8 5.3 10 4.5 12C3.7 14 2.6 16 2.5 18C2.4 20 3.5 21 4.5 22.5C5.5 24 6 26 5 28C4 30 3 31.5 2.5 33C2 34.5 2.5 37 3.5 39C4.5 41 5.7 43.5 6 45.5C6.3 47.5 4.5 50.5 3 53C2.3 54.3 2.4 56.5 3 58.5C3.6 60.5 5.2 61.5 6 63C6.8 64.5 5.5 67 4.5 68.5C3.9 69.5 3.3 70.3 3 71L526 71C526 69.5 525 66.5 524.5 64.5C524 62.5 524.5 60.5 525 58.5C525.5 56.5 526.5 54 527 51.5C527.5 49 526.5 44.5 526 42C525.5 39.5 525.7 34.5 526 32C526.3 29.5 525.5 26.5 524.5 24.5C523.5 22.5 524.3 19.5 525.5 17.5C526.7 15.5 526.5 12 525.5 9.5C524.5 7 524.6 4.5 525.5 2.5C526.1 1.3 526.7 0.5 527 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+        repeating-linear-gradient(180deg,
+        #f9ffff .119em,                 /* 条纹周期 13px：白峰在 5px */
+        #dcf9f5 .2738em,                /* 薄荷谷在 11.5px */
+        #f9ffff .4286em);
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 529 71' preserveAspectRatio='none'%3E%3Cpath fill='%23111' d='M3 0C3.7 1 4.3 4 5 6C5.7 8 5.3 10 4.5 12C3.7 14 2.6 16 2.5 18C2.4 20 3.5 21 4.5 22.5C5.5 24 6 26 5 28C4 30 3 31.5 2.5 33C2 34.5 2.5 37 3.5 39C4.5 41 5.7 43.5 6 45.5C6.3 47.5 4.5 50.5 3 53C2.3 54.3 2.4 56.5 3 58.5C3.6 60.5 5.2 61.5 6 63C6.8 64.5 5.5 67 4.5 68.5C3.9 69.5 3.3 70.3 3 71L526 71C526 69.5 525 66.5 524.5 64.5C524 62.5 524.5 60.5 525 58.5C525.5 56.5 526.5 54 527 51.5C527.5 49 526.5 44.5 526 42C525.5 39.5 525.7 34.5 526 32C526.3 29.5 525.5 26.5 524.5 24.5C523.5 22.5 524.3 19.5 525.5 17.5C526.7 15.5 526.5 12 525.5 9.5C524.5 7 524.6 4.5 525.5 2.5C526.1 1.3 526.7 0.5 527 0Z'/%3E%3C/svg%3E");
+              mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 529 71' preserveAspectRatio='none'%3E%3Cpath fill='%23111' d='M3 0C3.7 1 4.3 4 5 6C5.7 8 5.3 10 4.5 12C3.7 14 2.6 16 2.5 18C2.4 20 3.5 21 4.5 22.5C5.5 24 6 26 5 28C4 30 3 31.5 2.5 33C2 34.5 2.5 37 3.5 39C4.5 41 5.7 43.5 6 45.5C6.3 47.5 4.5 50.5 3 53C2.3 54.3 2.4 56.5 3 58.5C3.6 60.5 5.2 61.5 6 63C6.8 64.5 5.5 67 4.5 68.5C3.9 69.5 3.3 70.3 3 71L526 71C526 69.5 525 66.5 524.5 64.5C524 62.5 524.5 60.5 525 58.5C525.5 56.5 526.5 54 527 51.5C527.5 49 526.5 44.5 526 42C525.5 39.5 525.7 34.5 526 32C526.3 29.5 525.5 26.5 524.5 24.5C523.5 22.5 524.3 19.5 525.5 17.5C526.7 15.5 526.5 12 525.5 9.5C524.5 7 524.6 4.5 525.5 2.5C526.1 1.3 526.7 0.5 527 0Z'/%3E%3C/svg%3E");
+      -webkit-mask-size: 100% 100%;
+              mask-size: 100% 100%;
+    }
+
+    /* 撕边内侧的两条竖向折痕（左右各一条，柔和渐隐） */
+    .pjsdk-place-row__tape::before,
+    .pjsdk-place-row__tape::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: .0714em;               /* 3px */
+    }
+
+    .pjsdk-place-row__tape::before {
+      left: .333em;
+      background: linear-gradient(90deg, transparent, rgba(105, 140, 155, .2) 45% 55%, transparent);
+    }
+
+    .pjsdk-place-row__tape::after {
+      right: .262em;
+      background: linear-gradient(90deg, transparent, rgba(105, 140, 155, .2) 45% 55%, transparent);
+    }
+
+    /* 右侧白色头像块（左端塞进丝带毛边下面；事件没掷到就是空的白块） */
+    .pjsdk-place-row__faces {
+      box-sizing: border-box;
+      z-index: 1;
+      flex: 0 0 auto;
+      min-width: 5.6em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 1.6905em;
+      margin-left: -.2857em;        /* -12px@42：被丝带右毛边压住 */
+      padding: 0 6px 0 1em;
+      background: #fff;
+      border-radius: .2857em;
+    }
+
+    .pjsdk-place-row__faces img {
+      display: block;
+      width: 1.4545em;              /* 32px @22 基准 */
+      height: 1.4545em;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    /* 对话框名字里的分身后缀：初音未来(MMJ) 的括号小一号。
+       描边和主名一样是 ::before + attr(data-text)，字号按 .72em 缩小，
+       描边宽度也跟着缩，否则括号会被 6.4px 的描边糊成一团。 */
+    .pjsk-dlg-name .pjsk-name-sub {
+      display: inline-block;
+      position: relative;
+      isolation: isolate;
+      font-size: .72em;
+      opacity: .92;
+      margin-left: 1px;
+    }
+    .pjsk-dlg-name .pjsk-name-sub::before {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: -1;
+      color: #446;
+      -webkit-text-stroke: 4.6px rgb(68, 68, 102);
+      opacity: .65;
+      pointer-events: none;
+    }
+
+    /* ── 好感面板（螺旋记事本） ───────────────────────────────────────
+       纸上那一套迁自工作区根目录 note-demo.html：纸面设计稿 1048×1079、
+       装订环 110px 一环、横线 83px 一节拍，下面的尺寸全是设计稿 px。
+
+       整页按「设计稿 × --pjsdk-aff-k」等比缩放（1280×720 舞台上取 .63），
+       所以想调大小只改 .pjsdk-aff-sheet 上的 --pjsdk-aff-k，别去改里面的 px。
+       背景模糊不在这里做——那是播放器的 BackGroundBlur(44)，只糊背景不糊人物。 */
+    .pjsdk-aff {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      display: none;
+      pointer-events: auto;
+      font-family: var(--pjsk-font-body);
+    }
+
+    .pjsdk-aff.open {
+      display: block;
+    }
+
+    /* 纸从右边滑进来（稍微带一点角度，落位后回正） */
+    .pjsdk-aff-sheet {
+      --pjsdk-aff-k: .63;
+      position: absolute;
+      right: 20px;
+      top: 6px;
+      width: calc(1048px * var(--pjsdk-aff-k));
+      height: calc(1079px * var(--pjsdk-aff-k));
+      transform: translateX(118%) rotate(2.4deg);
+      transition: transform .44s cubic-bezier(.22, .9, .28, 1);
+      will-change: transform;
+    }
+
+    .pjsdk-aff.in .pjsdk-aff-sheet {
+      transform: translateX(0) rotate(0);
+    }
+
+    .pjsdk-aff-note {
+      --aff-paper: #f2efed;
+      --aff-line: #e0dbd8;
+      --aff-wm: #ded8d3;
+      --aff-unit: #78789a;
+      --aff-cover: #a3a2b2;
+      --aff-cover-edge: #828198;
+      --aff-shadow: rgba(60, 60, 85, .5);
+
+      position: relative;
+      box-sizing: border-box;
+      width: 1048px;
+      min-height: 1079px;
+      padding: 229px 54px 96px 97px;   /* 首条横线 y=229，正文左缘 x=97 */
+      background: var(--aff-paper);
+      /* 纸左缘细暗线 + 往左下方的一点柔光投影（跟背景拉开层次） */
+      box-shadow: inset 2px 0 0 rgba(60, 60, 60, .12), -16px 20px 44px rgba(40, 40, 70, .26);
+      transform: scale(var(--pjsdk-aff-k)) rotate(1.1deg);
+      transform-origin: top left;
+      cursor: default;
+    }
+
+    /* 右侧 / 底部露出的背封面 */
+    .pjsdk-aff-note::before {
+      content: "";
+      position: absolute;
+      top: 17px;
+      bottom: -23px;
+      right: -9px;
+      width: 9px;
+      background: linear-gradient(to right, var(--aff-cover) 6px, var(--aff-cover-edge) 6px);
+      box-shadow: 5px 0 5px -1px var(--aff-shadow);
+    }
+
+    .pjsdk-aff-note::after {
+      content: "";
+      position: absolute;
+      left: 9px;
+      right: -9px;
+      bottom: -23px;
+      height: 23px;
+      background: linear-gradient(to bottom, var(--aff-cover) 9px, var(--aff-cover-edge) 9px);
+      box-shadow: 0 6px 5px -1px var(--aff-shadow);
+    }
+
+    /* 顶部五个组合标志 */
+    .pjsdk-aff-units {
+      position: absolute;
+      top: 104px;
+      left: 132px;
+      right: 176px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pjsdk-aff-unit {
+      appearance: none;
+      background: none;
+      border: 0;
+      margin: 0;
+      padding: 0;
+      width: 98px;
+      height: 98px;
+      color: var(--aff-unit);
+      cursor: pointer;
+      transition: color .22s ease, transform .18s ease;
+    }
+
+    .pjsdk-aff-unit:hover {
+      transform: translateY(-3px);
+    }
+
+    .pjsdk-aff-unit:active {
+      transform: translateY(0) scale(.94);
+    }
+
+    /* 选中 = 本组应援色 */
+    .pjsdk-aff-unit[aria-pressed="true"] {
+      color: var(--c);
+    }
+
+    .pjsdk-aff-unit svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 右侧竖排组合名（纸色填充 + 描边，只剩一圈轮廓） */
+    .pjsdk-aff-name {
+      position: absolute;
+      top: 236px;
+      bottom: 26px;
+      right: 82px;
+      margin: 0;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-family: "Arial Black", "Arial Bold", Arial, var(--pjsk-cjk-bold);
+      font-weight: 900;
+      line-height: .5;
+      letter-spacing: .03em;
+      white-space: nowrap;
+      color: var(--aff-paper);
+      -webkit-text-stroke: 1.8px var(--aff-wm);
+      user-select: none;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .3s ease;
+    }
+
+    .pjsdk-aff-name.is-on {
+      opacity: 1;
+    }
+
+    /* 横线区：内容压着纸上的横线写，line-height 83px 正好一节拍。
+       右边留出 116px 给竖排组合名——参考图里进度条停在名字左边，不压过去。 */
+    .pjsdk-aff-lines {
+      min-height: 750px;
+      padding-right: 116px;
+      background-image: repeating-linear-gradient(
+        to bottom, var(--aff-line) 0 2px, transparent 2px 83px);
+      background-position: 0 0;
+    }
+
+    /* 一个成员 = 头像 + 名字 + 进度条 + 数值（数值压在条右端上方） */
+    .pjsdk-aff-row {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      height: 132px;
+      opacity: 0;
+      transform: translateX(18px);
+      transition: opacity .3s ease, transform .34s cubic-bezier(.22, .9, .28, 1);
+    }
+
+    .pjsdk-aff.in .pjsdk-aff-row {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .pjsdk-aff.in .pjsdk-aff-row:nth-child(1) { transition-delay: .16s; }
+    .pjsdk-aff.in .pjsdk-aff-row:nth-child(2) { transition-delay: .22s; }
+    .pjsdk-aff.in .pjsdk-aff-row:nth-child(3) { transition-delay: .28s; }
+    .pjsdk-aff.in .pjsdk-aff-row:nth-child(4) { transition-delay: .34s; }
+
+    .pjsdk-aff-face {
+      flex: 0 0 auto;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #e6e2df;
+      box-shadow: 0 0 0 3px var(--aff-paper), 0 2px 6px rgba(60, 60, 85, .22);
+    }
+
+    .pjsdk-aff-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pjsdk-aff-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pjsdk-aff-charname {
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 1;
+      letter-spacing: .02em;
+      color: #4b4b63;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pjsdk-aff-val {
+      flex: 0 0 auto;
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 28px;
+      line-height: 1;
+      color: #3c3c55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 进度条：深色底槽 + 组色填充 */
+    .pjsdk-aff-bar {
+      position: relative;
+      height: 26px;
+      border-radius: 13px;
+      background: #2f2f4a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35);
+      overflow: hidden;
+    }
+
+    .pjsdk-aff-bar > i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-radius: 13px;
+      background: var(--c, #88dd44);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, .32);
+      transition: width .5s cubic-bezier(.22, .9, .28, 1);
+    }
+
+    /* 没有数据的成员：整体压淡，条子留空槽（浅色，不然四行深槽像一堵墙） */
+    .pjsdk-aff-row.is-empty .pjsdk-aff-charname,
+    .pjsdk-aff-row.is-empty .pjsdk-aff-val {
+      color: #9a97a4;
+    }
+
+    .pjsdk-aff-row.is-empty .pjsdk-aff-bar {
+      background: rgba(47, 47, 74, .26);
+      box-shadow: none;
+    }
+
+    .pjsdk-aff-row.is-empty .pjsdk-aff-face {
+      filter: saturate(.35) opacity(.75);
+    }
+
+    /* 本轮出场过的角色：名字前一个小圆点（组色） */
+    .pjsdk-aff-charname.is-round::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 10px;
+      border-radius: 50%;
+      background: var(--c, #88dd44);
+      vertical-align: .12em;
+    }
+
+    /* 装订环：一个 SVG 里用 pattern 每 110px 平铺一环，环伸出纸外 35px */
+    .pjsdk-aff-rings {
+      position: absolute;
+      top: 0;
+      left: -35px;
+      width: 105px;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* 关闭 ✕：画在纸的右上角，墨色，不抢戏 */
+    .pjsdk-aff-close {
+      position: absolute;
+      right: 26px;
+      top: 20px;
+      width: 56px;
+      height: 56px;
+      cursor: pointer;
+      opacity: .38;
+      transition: opacity .16s ease;
+    }
+
+    .pjsdk-aff-close:hover {
+      opacity: .72;
+    }
+
+    .pjsdk-aff-close::before,
+    .pjsdk-aff-close::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 4px;
+      margin: -2px 0 0 -17px;
+      border-radius: 2px;
+      background: #5a5a72;
+    }
+
+    .pjsdk-aff-close::before {
+      transform: rotate(45deg);
+    }
+
+    .pjsdk-aff-close::after {
+      transform: rotate(-45deg);
+    }
+
+    /* 数据没读到时的说明条（贴在纸的底部留白里） */
+    .pjsdk-aff-note-msg {
+      position: absolute;
+      left: 97px;
+      right: 100px;
+      bottom: 40px;
+      font-size: 22px;
+      line-height: 1.5;
+      color: #a8a3b4;
+      display: none;
+    }
+
+    .pjsdk-aff-note-msg.show {
+      display: block;
+    }
+
+    /* ── 好感变更卡（对话区右边浮出来的小牌子） ───────────────────────
+       样式迁自工作区根目录 favor-demo.html：青绿圆角卡 + 顶部「好感增加」凸舌 +
+       圆形头像 + 爱心 + 数值，左侧一串大小圆点，其中白点是**真镂空**（mask 挖孔），
+       所以卡片必须浮在画面上，孔里透出来的是背后的背景。
+
+       设计稿是 50px 基准（全部尺寸都是 em），这里用 9px 放到 1280×720 舞台上
+       （整组约 200×78，跟 预览.png 差不多），想调大小只改 font-size 一个数。 */
+    .pjsdk-favor {
+      --favor-teal: #77eddd;
+      /* 卡片底色只上 75%：暗背景上 #77eddd 会跳出来，压一点让它贴着画面。
+         文字 / 头像 / 爱心不跟着透，所以 alpha 只写在背景色上，不用 opacity。 */
+      --favor-teal-bg: rgba(119, 237, 221, .75);
+      --favor-ink: #444466;
+      --favor-tab-ink: #4c5874;
+      --favor-ring: #cccddd;
+
+      position: absolute;
+      right: 28px;
+      /* 画面中间偏上：卡片顶 39%，加上凸舌整组从 36.5% 开始（跟预览图对齐） */
+      top: 39%;
+      z-index: 4;
+      display: none;
+      font-size: 9px;
+      line-height: 1;
+      font-family: "Noto Sans SC", "Source Han Sans SC", var(--pjsk-cjk-bold);
+      -webkit-user-select: none;
+      user-select: none;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(26px) scale(.96);
+      transform-origin: 100% 50%;
+      transition: opacity .24s ease, transform .28s cubic-bezier(.22, .9, .28, 1);
+    }
+
+    /* 数值变负：同一套结构换个颜色，凸舌写「好感减少」 */
+    .pjsdk-favor.down {
+      --favor-teal: #ffb0c0;
+      --favor-teal-bg: rgba(255, 176, 192, .75);
+      --favor-tab-ink: #7a4453;
+    }
+
+    .pjsdk-favor.show {
+      display: inline-flex;
+    }
+
+    .pjsdk-favor.in {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    /* 卡片主体（左缘被圆点带咬出半圆凸起与镂空白点） */
+    .pjsdk-favor__card {
+      position: relative;
+      z-index: 1;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 1.34em;
+      height: 6.64em;
+      padding: 0 4.64em 0 9.74em;
+      background: var(--favor-teal-bg);
+      border-radius: .2em 1.4em 1.4em .2em;
+      -webkit-mask-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 333'%3E%3Cpath fill='white' fill-rule='evenodd' d='M0 0H60V333H0ZM3.5 40a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 90a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 141a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 192a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 242a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 292a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 15a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 64a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 114a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 168a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 215a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 267a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 319a10 10 0 1 0 20 0a10 10 0 1 0 -20 0'/%3E%3C/svg%3E"),
+        linear-gradient(90deg, transparent 0 1.2em, #000 1.2em);
+              mask-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 333'%3E%3Cpath fill='white' fill-rule='evenodd' d='M0 0H60V333H0ZM3.5 40a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 90a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 141a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 192a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 242a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M3.5 292a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 15a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 64a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 114a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 168a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 215a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 267a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M31 319a10 10 0 1 0 20 0a10 10 0 1 0 -20 0'/%3E%3C/svg%3E"),
+        linear-gradient(90deg, transparent 0 1.2em, #000 1.2em);
+      -webkit-mask-size: 1.2em 100%, 100% 100%;
+              mask-size: 1.2em 100%, 100% 100%;
+      -webkit-mask-repeat: no-repeat, no-repeat;
+              mask-repeat: no-repeat, no-repeat;
+    }
+
+    /* 左侧圆点带：x=85.5 是卡片左缘线，大圆压过缘线融进卡片 */
+    .pjsdk-favor__deco {
+      position: absolute;
+      left: -1.71em;
+      top: -.03em;
+      width: 1.78em;
+      height: 6.66em;
+      z-index: 2;
+      pointer-events: none;
+      fill: var(--favor-teal-bg);
+    }
+
+    /* 顶部凸舌：必须挂在外层，放卡片里会被 mask 裁掉 */
+    .pjsdk-favor__tab {
+      position: absolute;
+      left: 1.24em;
+      bottom: 100%;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      height: 1.36em;
+      padding: 0 .713em;
+      border-radius: .373em .373em 0 0;
+      background: var(--favor-teal-bg);
+      font-size: 1.5em;
+      font-weight: 900;
+      color: var(--favor-tab-ink);
+      white-space: nowrap;
+      letter-spacing: .04em;
+    }
+
+    /* 圆形头像（淡紫灰外环） */
+    .pjsdk-favor__avatar {
+      position: absolute;
+      left: 2.19em;
+      top: .68em;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 5.16em;
+      height: 5.16em;
+      border: .18em solid var(--favor-ring);
+      border-radius: 50%;
+      overflow: hidden;
+      background: #fff;
+      color: #8a879b;
+      font-size: 1em;
+      font-weight: 900;
+    }
+
+    .pjsdk-favor__avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    /* 没有 Profile 头像（虚拟歌手）时退成首字 */
+    .pjsdk-favor__initial {
+      font-size: 2.2em;
+      font-weight: 900;
+      color: #8a879b;
+    }
+
+    /* 爱心 + 数值（整体比卡片纵向中心低一点，随原图） */
+    .pjsdk-favor__heart {
+      position: relative;
+      top: .47em;
+      flex: 0 0 auto;
+      width: 2.92em;
+      height: 2.56em;
+    }
+
+    .pjsdk-favor__heart path {
+      fill: var(--favor-ink);
+    }
+
+    .pjsdk-favor__value {
+      position: relative;
+      top: .073em;
+      font-size: 3em;
+      font-weight: 900;
+      color: var(--favor-ink);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  
+    /* ── 手机竖屏：整个舞台顺时针转 90°，按横屏铺满 ────────────────────
+       触发条件在 boot.js 里判（看的是设备屏幕：屏宽 < 540 且竖屏），
+       这里只管摆位：#stage 做成「屏高 × 屏宽」，顺时针转 90° 之后它跑到
+       屏幕左边（x 从 -屏宽 到 0），再用 translate(100vw) 推回来，正好一屏。
+       16:9 的黑边和缩放不用管，播放器自己的 fit() 会按新的容器尺寸重算。
+
+       「屏高」用 boot.js 算好的 --pjsdk-land-h，不用 100dvh：这一页在酒馆里
+       是 iframe，高度是被内容撑出来的，撑起来之前 dvh 只有一条横杠那么高，
+       用它就把自己锁死了。body 的 min-height 也是给酒馆助手看的——
+       它按内容高度撑 iframe，不给高度的话转完只剩一条横杠。 */
+    html.pjsdk-land,
+    html.pjsdk-land body {
+      overflow: hidden;
+      background: #000;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    html.pjsdk-land body {
+      min-height: var(--pjsdk-land-h, 100vh);
+    }
+
+    html.pjsdk-land #stage {
+      position: fixed;
+      left: 0;
+      top: 0;
+      /* 宽度 = 旋转后的「高」。不能用 100dvh：iframe 是按内容撑高的，
+         撑高之前 dvh 只有那一条横杠的高度，旋转后的舞台也跟着只有一条，
+         永远等不到 iframe 变高。所以用 boot.js 算好的像素值。 */
+      width: var(--pjsdk-land-h, 100vh);
+      height: 100vw;
+      transform-origin: 0 0;
+      transform: translate(100vw) rotate(90deg);
+    }
+
+    /* 播放器根节点在横屏模式下铺满旋转后的盒子（默认是 16:9 的流式高度） */
+    html.pjsdk-land .pjsk-player {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    /* 出错卡片同样是 fixed + inset:0，不转的话得歪着头看 */
+    html.pjsdk-land #pjsdk-fatal {
+      left: 0;
+      top: 0;
+      width: var(--pjsdk-land-h, 100vh);
+      height: 100vw;
+      transform-origin: 0 0;
+      transform: translate(100vw) rotate(90deg);
+    }
+
+  
+    /* ── 同层全屏：按真实可视区做 16:9 内接（contain） ──────────────────
+       只在「同层全屏」里生效 —— 宿主（酒馆里那条 fullscreen.mjs）会把它那边的
+       真实可视区尺寸 postMessage 过来，页面收到后给自己加 .pjsdk-fit。
+
+       为什么不能无条件加：这一页平时在酒馆里是 iframe，高度靠内容撑开
+       （撑多高 iframe 就多高），一旦给它 height:100% + overflow:hidden，
+       内容就撑不开、iframe 会塌成一条。
+
+       为什么要 contain：同层全屏时 iframe 是固定铺满视口的，而帧内的
+       innerHeight 未必等于真实可见高度（跨站 iframe + 系统显示缩放会虚高），
+       照 100vh 排就把最下面那行台词排到屏幕外。改成宽高哪个先到就按哪个缩，
+       宁可两边留黑边，也不裁字。!important 是因为播放器自己的样式是 JS 后注入的。 */
+    html.pjsdk-fit,
+    html.pjsdk-fit body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    html.pjsdk-fit:not(.pjsdk-land) #stage {
+      height: var(--pjsdk-fit-h, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    html.pjsdk-fit:not(.pjsdk-land) .pjsk-player {
+      width: min(100%, calc(var(--pjsdk-fit-h, 100vh) * 16 / 9)) !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      flex: 0 0 auto;
+    }
+
+</style>
   <!-- 剧情面板的样式：从 剧情模块/story-select-demo.html 搬来（tools/gen_story_kit.py 生成） -->
   <style>
 /* ---- player/story.css ---- */
@@ -628,7 +2857,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-13 19:35 (合并版)'
+    buildStamp: '2026-12-13 19:52 (合并版)'
   };
 </script>
   <style>
