@@ -25,7 +25,10 @@
   var hostName = '';
   try { hostName = window.parent.location.hostname; } catch (e) { hostName = location.hostname; }
   var isLocal = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(hostName);
-  var APP_URL = isLocal ? LOCAL_APP : CLOUD_APP;
+  // 本机调试时想跑线上产物：酒馆地址后加 ?fs=cloud，或先设 window.parent.PJSK_FS_FORCE_CLOUD
+  var forceCloud = false;
+  try { forceCloud = !!PARENT.PJSK_FS_FORCE_CLOUD || /[?&]fs=cloud/.test(String(PARENT.location.search || '')); } catch (e) { /* 跨域就说不上 */ }
+  var APP_URL = (isLocal && !forceCloud) ? LOCAL_APP : CLOUD_APP;
 
   var PARENT = window.parent;
   var DOC = PARENT.document;
