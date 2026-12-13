@@ -354,9 +354,19 @@
     }
   }
 
-  /* ---------------- 应用页回来的消息 ---------------- */
+  /* ---------------- 应用页回来的消息 ----------------
+   * 应用页（全屏 iframe）postMessage 打给的是 window.parent —— 也就是**酒馆页面**，
+   * 而这段脚本自己跑在酒馆给的 srcdoc 子帧里。只听 window 的话，ready/loaded/end/choice
+   * 这些 App→宿主 的消息一条都收不到（现象：开场白/剧本能推下去，但宿主永远以为内核没就绪，
+   * 选项写回、到期提醒全都不生效）。所以父页和自己的 window 都要听，事件对象去重。
+   */
+  var seenEv = typeof WeakSet === 'function' ? new WeakSet() : null;
 
-  window.addEventListener('message', function (ev) {
+  function onAppMessage(ev) {
+    if (seenEv) {
+      if (seenEv.has(ev)) return;
+      seenEv.add(ev);
+    }
     var d = ev.data;
     if (!d || d.source !== 'pjsk-app') return;
     if (!S.visible && d.type !== 'fatal') return;
@@ -383,7 +393,16 @@
       toast('界面出错了：' + (d.title || '') , 6000);
       console.error('[pjsk-fs] 应用页致命错误', d.title, d.lines);
     }
-  });
+  }
+
+  (function listenApp() {
+    var targets = [];
+    try { if (PARENT && PARENT !== window) targets.push(PARENT); } catch (e) { /* 跨域就只听自己 */ }
+    targets.push(window);
+    targets.forEach(function (w) {
+      try { w.addEventListener('message', onAppMessage); } catch (e) { /* ignore */ }
+    });
+  })();
 
   /* ---------------- 新楼层 = 新剧本 ---------------- */
 
