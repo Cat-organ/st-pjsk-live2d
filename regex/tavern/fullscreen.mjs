@@ -24,14 +24,19 @@
 
   var LOCAL_APP = 'http://127.0.0.1:8931/intro-player/pjsk-app.html?host=1';
   var CLOUD_APP = 'https://st-pjsk-live2d.pages.dev/pjsk-app?host=1';
-  // 脚本 iframe 是 srcdoc，location 是 about:srcdoc（hostname 为空），要看父页
-  var hostName = '';
-  try { hostName = PARENT.location.hostname; } catch (e) { hostName = location.hostname; }
-  var isLocal = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(hostName);
-  // 本机调试时想跑线上产物：酒馆地址后加 ?fs=cloud，或先设 window.parent.PJSK_FS_FORCE_CLOUD
+
+  /**
+   * 默认永远走线上 CDN。
+   * 之前按「宿主是不是 127.0.0.1」判断，但普通用户的酒馆本来就跑在 localhost，
+   * 结果被判定成「开发机」去连 8931——那个端口只有我自己开着的静态服务器才有，
+   * 用户点进去必然白屏。现在反过来：只有本机开发时显式加 ?fs=local 才用本地。
+   */
+  var search = '';
+  try { search = String(PARENT.location.search || ''); } catch (e) { search = String(location.search || ''); }
+  var forceLocal = /[?&]fs=local/.test(search);
   var forceCloud = false;
-  try { forceCloud = !!PARENT.PJSK_FS_FORCE_CLOUD || /[?&]fs=cloud/.test(String(PARENT.location.search || '')); } catch (e) { /* 跨域就说不上 */ }
-  var APP_URL = (isLocal && !forceCloud) ? LOCAL_APP : CLOUD_APP;
+  try { forceCloud = !!PARENT.PJSK_FS_FORCE_CLOUD; } catch (e) { /* 跨域就说不上 */ }
+  var APP_URL = (forceLocal && !forceCloud) ? LOCAL_APP : CLOUD_APP;
 
   var S = {
     btn: null,
