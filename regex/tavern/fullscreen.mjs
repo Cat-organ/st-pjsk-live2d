@@ -19,19 +19,19 @@
 (function () {
   'use strict';
 
+  var PARENT = window.parent;
+  var DOC = PARENT.document;
+
   var LOCAL_APP = 'http://127.0.0.1:8931/intro-player/pjsk-app.html?host=1';
   var CLOUD_APP = 'https://st-pjsk-live2d.pages.dev/pjsk-app?host=1';
   // 脚本 iframe 是 srcdoc，location 是 about:srcdoc（hostname 为空），要看父页
   var hostName = '';
-  try { hostName = window.parent.location.hostname; } catch (e) { hostName = location.hostname; }
+  try { hostName = PARENT.location.hostname; } catch (e) { hostName = location.hostname; }
   var isLocal = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(hostName);
   // 本机调试时想跑线上产物：酒馆地址后加 ?fs=cloud，或先设 window.parent.PJSK_FS_FORCE_CLOUD
   var forceCloud = false;
   try { forceCloud = !!PARENT.PJSK_FS_FORCE_CLOUD || /[?&]fs=cloud/.test(String(PARENT.location.search || '')); } catch (e) { /* 跨域就说不上 */ }
   var APP_URL = (isLocal && !forceCloud) ? LOCAL_APP : CLOUD_APP;
-
-  var PARENT = window.parent;
-  var DOC = PARENT.document;
 
   var S = {
     btn: null,
