@@ -2768,7 +2768,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-13 14:16 (合并版)'
+    buildStamp: '2026-12-13 15:28 (合并版)'
   };
 </script>
   <style>
@@ -10921,24 +10921,22 @@
     };
 
     var embedded = readEmbedded();
-    var text = embedded || (HOST.on ? '' : readFromTavern());
+    // 同层：这一页里嵌着的开场白也交给宿主调度
+    //（有楼层就演楼层，没有才演开场白）。自己先演一遍的话，宿主 ready 之后
+    // 又推一次 intro，等于同一段开场白连播两遍、进度还会被重置。
+    if (HOST.on) {
+      booted = true;
+      HOST.post({ type: 'ready', api: 1, booted: true, intro: !!embedded, idle: true });
+      flushQueued();
+      return;
+    }
+    var text = embedded || readFromTavern();
     if (!text) {
-      // 同层：这一页只有播放器，开场白和剧情都由宿主下发，先待命
-      if (HOST.on) {
-        booted = true;
-        HOST.post({ type: 'ready', api: 1, booted: true, intro: false, idle: true });
-        flushQueued();
-        return;
-      }
       text = global.PJSK_DEMO_TEXT || '';
       console.info('[pjsdk] 没找到 <game>，播内置示例');
     }
     await play(text, embedded ? '开场' : '首屏');
     booted = true;
-    if (HOST.on) {
-      HOST.post({ type: 'ready', api: 1, booted: true, intro: !!embedded, progress: app.progressIndex });
-      flushQueued();
-    }
   }
 
   global.PJSK_APP = app;
@@ -10964,6 +10962,11 @@
       HOST.post({ type: 'queued', id: d.id || null });
       return;
     }
+    // 开场白的名字框 / 选项 / 世界面板可能正开着：新剧本进来先把它们收掉，
+    // 不然面板会盖在刚开演的画面上，点一下还会把剧本推回开场白
+    try {
+      if (global.PJSK_INTRO && global.PJSK_INTRO.abort) global.PJSK_INTRO.abort();
+    } catch (e) { /* 开场版才有这一段，播放器版没有 */ }
     var t = d.type === 'intro'
       ? (readEmbedded() || global.PJSK_DEMO_TEXT || '')
       : String(d.text || '');
@@ -13495,12 +13498,22 @@ return {
     };
   }
 
+  /** 同层：宿主推了新剧本，开场白这一套门要让位 —— 关面板、清停在半路的门状态。
+   *  名字和已选的选项留着（重播开场白时不用重新填）。 */
+  function abortGates() {
+    closeGate();
+    closeWorld();
+    state.autoHold = false;
+    state.lastPrompt = '';
+  }
+
   // 调试 / 测试入口：PJSK_INTRO.status() 能看到门开到哪、名字和选项
   global.PJSK_INTRO = {
     gates: GATES,
     worlds: WORLDS,
     name: function () { return state.name; },
     prompt: function () { return state.lastPrompt; },
+    abort: abortGates,
     status: function () {
       var w = state.world;
       return {
