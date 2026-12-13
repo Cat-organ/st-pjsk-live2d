@@ -389,6 +389,9 @@
       sendToTavern(String(d.text || ''));
     } else if (d.type === 'choice') {
       writeBackChoice(d);
+    } else if (d.type === 'end') {
+      // 一楼剧本演到底了：告诉玩家下一步怎么走（开场白不收尾提示，它后面是世界面板）
+      if (!S.wantIntro) toast('这一幕演完了 · 点右上角「说话」接着聊', 3600);
     } else if (d.type === 'fatal') {
       toast('界面出错了：' + (d.title || '') , 6000);
       console.error('[pjsk-fs] 应用页致命错误', d.title, d.lines);
