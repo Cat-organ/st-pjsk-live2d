@@ -1,4 +1,16 @@
-# Cloudflare Pages：允许酒馆（另一个源）用 $("body").load() 把这一页拉过去
+# Cloudflare Pages：允许酒馆（另一个源）用 $("body").load() 把这一页拉过去，
+# 也允许角色脚本 import /tavern/fullscreen.mjs（跨域模块请求必须有 CORS）。
 /*
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+
+# 同层入口脚本：玩家一直 import 这个地址，改完要尽快生效，别长缓存
+/tavern/*
+  Cache-Control: public, max-age=300
+
+# 应用页（开场白 + 剧情合并版）和旧的正则页：短缓存
+/pjsk-app.html
+  Cache-Control: public, max-age=300
+
+/pjsk-game.html
+  Cache-Control: public, max-age=300
