@@ -35,7 +35,7 @@
     }
 
     html:not(.pjsdk-land) #stage {
-      height: 100%;
+      height: var(--pjsdk-fit-h, 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -43,7 +43,7 @@
     }
 
     html:not(.pjsdk-land) .pjsk-player {
-      width: min(100%, calc(100vh * 16 / 9)) !important;
+      width: min(100%, calc(var(--pjsdk-fit-h, 100vh) * 16 / 9)) !important;
       max-width: 100% !important;
       max-height: 100% !important;
       aspect-ratio: 16 / 9 !important;
@@ -2799,7 +2799,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-13 19:07 (合并版)'
+    buildStamp: '2026-12-13 19:16 (合并版)'
   };
 </script>
   <style>
@@ -7139,7 +7139,24 @@
   })();
   global.PJSK_HOST = HOST;
   var endSent = false;
-  var hostAutoSaved = null;   // 全屏收起前的 AUTO 状态，回来时还回去   // 这一轮「演到最后一帧」只通知宿主一次
+  var hostAutoSaved = null;
+
+  /**
+   * 告诉宿主「我这边认识的世界有多大」。
+   * 正常情况 iframe 里的 innerWidth/innerHeight 就等于元素尺寸；但跨站 iframe
+   * （Cloudflare Pages）配上系统显示缩放时，子帧拿到的是没缩放过的视口，会比
+   * 元素大一圈。那样按 100vh 排的版就超出可见区，底部台词被裁在外面。
+   * 宿主拿到真实值后把 iframe 按比例缩进可视区，两边就对齐了。
+   */
+  function viewportSize() {
+    return { vw: global.innerWidth || 0, vh: global.innerHeight || 0 };
+  }
+  function postReady(extra) {
+    var v = viewportSize();
+    var m = { type: 'ready', api: 1, booted: booted, vw: v.vw, vh: v.vh };
+    Object.keys(extra || {}).forEach(function (k) { m[k] = extra[k]; });
+    HOST.post(m);
+  }   // 全屏收起前的 AUTO 状态，回来时还回去   // 这一轮「演到最后一帧」只通知宿主一次
   var booted = false;    // boot() 跑完（素材索引、词表、播放器都好了）
   var queued = null;     // 内核还没就绪时宿主推下来的剧本，先存着
 
@@ -10963,7 +10980,7 @@
     // 又推一次 intro，等于同一段开场白连播两遍、进度还会被重置。
     if (HOST.on) {
       booted = true;
-      HOST.post({ type: 'ready', api: 1, booted: true, intro: !!embedded, idle: true });
+      postReady({ intro: !!embedded, idle: true });
       flushQueued();
       return;
     }
@@ -11048,10 +11065,19 @@
       } else if (d.type === 'script' || d.type === 'intro') {
         hostScript(d);
       } else if (d.type === 'hello') {
-        HOST.post({
-          type: 'ready', api: 1, booted: booted, intro: !!readEmbedded(),
+        postReady({
+          intro: !!readEmbedded(),
           progress: app.progressIndex, clothes: app.clothes || {},
         });
+      } else if (d.type === 'fit') {
+        // 宿主告诉你「屏幕上真正能看见的是多大」。跨站 iframe + 系统显示缩放时，
+        // 这一页的 innerHeight 会比可见区大一圈，按 100vh 排版就会把底部台词排到
+        // 屏幕外。把尺寸换成宿主给的实际像素，根盒就正好落在可见区里。
+        if (d.w > 0 && d.h > 0) {
+          var de = document.documentElement;
+          de.style.setProperty('--pjsdk-fit-w', d.w + 'px');
+          de.style.setProperty('--pjsdk-fit-h', d.h + 'px');
+        }
       } else if (d.type === 'state') {
         HOST.post({
           type: 'state', booted: booted, progress: app.progressIndex,
@@ -11059,6 +11085,12 @@
           clothes: app.clothes || {},
         });
       }
+    });
+
+    // 视口变了（旋屏、宿主把 iframe 缩进可视区）就补报一次，宿主据此重算
+    global.addEventListener('resize', function () {
+      var v = viewportSize();
+      HOST.post({ type: 'viewport', vw: v.vw, vh: v.vh });
     });
   }
   // 手机竖屏 → 横屏：尽早判定，免得先竖着闪一下再转过去

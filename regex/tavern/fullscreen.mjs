@@ -36,7 +36,7 @@
   var forceLocal = /[?&]fs=local/.test(search);
   var forceCloud = false;
   try { forceCloud = !!PARENT.PJSK_FS_FORCE_CLOUD; } catch (e) { /* 跨域就说不上 */ }
-  var APP_URL = (forceLocal && !forceCloud) ? LOCAL_APP : CLOUD_APP;
+  var APP_URL = (forceLocal && !forceCloud) ? (LOCAL_APP + '&cb=' + Date.now()) : CLOUD_APP;
 
   var S = {
     btn: null,
@@ -299,6 +299,8 @@
     if (S.bar) S.bar.style.display = 'flex';
     lowerForeignLayers();
     if (S.btn) S.btn.style.display = 'none';
+    S.fitKey = null;   // 收起来时量不到尺寸，重开要重算一次
+    fitFrame(S.lastVw, S.lastVh);
     if (!S.booted) { toast('正在准备剧情界面…', 1800); return; }
     post({ type: 'resume' });
     // 已经就绪就别再推了：同一层剧本重推一次 = 从头重演一遍，
@@ -350,10 +352,37 @@
     // 重建 WebGL 上下文，一次 8~10 秒。玩家只是关掉看一眼聊天再打开而已，
     // 画面应该原地停着，回来接着看。
     post({ type: 'suspend' });
+    S.fitKey = null;
     if (S.root) S.root.style.display = 'none';
     if (S.bar) S.bar.style.display = 'none';
     if (S.speak) S.speak.classList.remove('on');
     S.speakOpen = false;
+  }
+
+  /**
+   * 告诉应用页「可见区域到底有多大」。
+   *
+   * 应用页是按自己的 innerWidth/innerHeight 排版的。正常情况这两个值就等于
+   * iframe 元素的尺寸；但跨站 iframe（应用页在 Cloudflare Pages）配上系统显示
+   * 缩放时，子帧拿到的是没缩放过的视口，会比元素本身大一圈 —— 于是排版比可见
+   * 区域大，最下面那行台词被裁在屏幕外，还多一条滚动条。
+   *
+   * 一开始想直接把 iframe 撑成「它以为的尺寸」再整体缩小，但那会反噬：
+   * 子帧视口是跟着元素尺寸按比例变的，越撑越大，一路滚到 27000px 宽。
+   * 所以改成单向下发：把这边的真实像素尺寸报给应用页，由它自己把根盒收缩进去，
+   * 不再改动 iframe 的尺寸。
+   */
+  function fitFrame(vw, vh, force) {
+    var r = S.root;
+    if (!r) return;
+    var cw = r.clientWidth, ch = r.clientHeight;
+    if (!cw || !ch) return;   // 收起来时量不到，等下次 open 再说
+    var key = cw + 'x' + ch;
+    // force：首次 open 时 iframe 还是空白文档，那条消息发出去就没了，
+    // 但尺寸已经记下、之后不再重发 —— 所以应用页说「我好了」的时候必须再发一次。
+    if (!force && S.fitKey === key) return;
+    S.fitKey = key;
+    post({ type: 'fit', w: cw, h: ch, vw: vw || 0, vh: vh || 0 });
   }
 
   /** 打开时播什么：有进度就从最近一层剧本接着演，没有就播开场白 */
@@ -389,6 +418,7 @@
 
     if (d.type === 'ready') {
       if (!d.booted) return;
+      fitFrame(d.vw, d.vh, true);
       if (S.booted) return;
       S.booted = true;
       playCurrent();
@@ -408,11 +438,20 @@
     } else if (d.type === 'end') {
       // 一楼剧本演到底了：告诉玩家下一步怎么走（开场白不收尾提示，它后面是世界面板）
       if (!S.wantIntro) toast('这一幕演完了 · 点右上角「说话」接着聊', 3600);
+    } else if (d.type === 'viewport') {
+      fitFrame(d.vw, d.vh);
     } else if (d.type === 'fatal') {
       toast('界面出错了：' + (d.title || '') , 6000);
       console.error('[pjsk-fs] 应用页致命错误', d.title, d.lines);
     }
   }
+
+  // 浏览器窗口一变，可视区跟着变，补偿要重算
+  try {
+    PARENT.addEventListener('resize', function () {
+      if (S.lastVw && S.lastVh && S.visible) fitFrame(S.lastVw, S.lastVh);
+    });
+  } catch (e) { /* 跨域就听自己的 */ }
 
   (function listenApp() {
     var targets = [];
