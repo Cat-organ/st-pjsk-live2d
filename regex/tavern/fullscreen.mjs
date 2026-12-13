@@ -20,7 +20,7 @@
   'use strict';
 
   var LOCAL_APP = 'http://127.0.0.1:8931/intro-player/pjsk-app.html?host=1';
-  var CLOUD_APP = 'https://st-pjsk-live2d.pages.dev/pjsk-app.html?host=1';
+  var CLOUD_APP = 'https://st-pjsk-live2d.pages.dev/pjsk-app?host=1';
   // 脚本 iframe 是 srcdoc，location 是 about:srcdoc（hostname 为空），要看父页
   var hostName = '';
   try { hostName = window.parent.location.hostname; } catch (e) { hostName = location.hostname; }
