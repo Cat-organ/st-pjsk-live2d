@@ -2318,6 +2318,15 @@
     }
 
     html.pjsdk-fit:not(.pjsdk-land) #stage {
+      /* 尺寸用宿主报来的「真实可见区」，不是帧内的 100%：
+         跨站 iframe 配系统显示缩放时，帧内 innerWidth/innerHeight 会比 iframe
+         元素大一圈（实测 1280×720 的元素里 innerWidth=1600）。照 100% 排的话
+         播放器会居中在那块虚高的区域里，右边 160px（菜单那一列）正好落在
+         屏幕外 —— 所以按 fit 的尺寸摆，并且贴左上角对齐。 */
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--pjsdk-fit-w, 100%);
       height: var(--pjsdk-fit-h, 100%);
       display: flex;
       align-items: center;
@@ -2857,7 +2866,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-13 19:52 (合并版)'
+    buildStamp: '2026-12-14 20:27 (合并版)'
   };
 </script>
   <style>
@@ -10366,6 +10375,21 @@
     return l ? l.Character2dId : -1;
   }
 
+  /**
+   * 给按钮图标贴一个内联 SVG 遮罩。
+   * 菜单里那些 .pjsdk-menu-ic 都是 background:currentColor + mask，颜色跟着文字走；
+   * 「说话 / 返回聊天」只有同层宿主才会出现，把两个图形直接写在 JS 里，
+   * 就不用再动 index.html 那一大段样式表。
+   */
+  function maskIcon(el, w, h, svg) {
+    if (!el) return;
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    var u = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") center / 100% 100% no-repeat';
+    el.style.webkitMask = u;
+    el.style.mask = u;
+  }
+
   function mountMenu(player) {
     var stage = player.root.querySelector('.pjsk-stage');
     if (!stage) return;
@@ -10426,6 +10450,15 @@
       + '<button type="button" class="pjsdk-menu-btn pjsdk-menu-sq" data-k="more">'
       + '<i class="pjsdk-menu-ic more"></i><span>更多</span></button>'
       + '</div>'
+      // 同层宿主才有「说话 / 返回聊天」：楼上那套浮动按钮并进菜单里，画面干净
+      + (HOST.on
+        ? '<div class="pjsdk-menu-row">'
+          + '<button type="button" class="pjsdk-menu-btn pjsdk-menu-sq" data-k="speak">'
+          + '<i class="pjsdk-menu-ic speak"></i><span>说话</span></button>'
+          + '<button type="button" class="pjsdk-menu-btn pjsdk-menu-sq" data-k="chat">'
+          + '<i class="pjsdk-menu-ic chat"></i><span>返回聊天</span></button>'
+          + '</div>'
+        : '')
       + '<div class="pjsdk-menu-speed">'
       + '<div class="pjsdk-menu-speed-label">播放速度</div>'
       + '<div class="pjsdk-menu-chips">'
@@ -10469,6 +10502,32 @@
       e.stopPropagation();
       openAff();
     });
+
+    // 同层：把「说话 / 返回聊天」挂进菜单，按钮自己的活交给宿主做
+    // （跨域 iframe 里开不了宿主那层输入面板，只能发消息过去）
+    var bSpeak = menuPanel.querySelector('[data-k="speak"]');
+    var bChat = menuPanel.querySelector('[data-k="chat"]');
+    if (bSpeak && bChat) {
+      maskIcon(bSpeak.querySelector('.pjsdk-menu-ic'), 24, 20,
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 27'>"
+        + "<path d='M6 1h20a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H16.2L8 27v-6H6a6 6 0 0 1-6-6V7a6 6 0 0 1 6-6z'/></svg>");
+      maskIcon(bChat.querySelector('.pjsdk-menu-ic'), 24, 20,
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'>"
+        + "<path d='M12.6 0 0 12l12.6 12v-7.2H32V7.2H12.6z'/></svg>");
+      // 四个字在 68px 方块里放不下，比「说话」小一号
+      var sChat = bChat.querySelector('span');
+      if (sChat) sChat.style.fontSize = '13px';
+      bSpeak.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenu();
+        HOST.post({ type: 'ui', action: 'speak' });
+      });
+      bChat.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenu();
+        HOST.post({ type: 'ui', action: 'chat' });
+      });
+    }
 
     speedChips = [].slice.call(menuPanel.querySelectorAll('.pjsdk-chip'));
     speedChips.forEach(function (chip) {

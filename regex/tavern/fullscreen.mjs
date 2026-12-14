@@ -36,7 +36,11 @@
   var forceLocal = /[?&]fs=local/.test(search);
   var forceCloud = false;
   try { forceCloud = !!PARENT.PJSK_FS_FORCE_CLOUD; } catch (e) { /* 跨域就说不上 */ }
-  var APP_URL = (forceLocal && !forceCloud) ? (LOCAL_APP + '&cb=' + Date.now()) : CLOUD_APP;
+  // 显式指定应用页地址：自己部署到别的域名，或者不想等 CDN 更新时用这个
+  var override = '';
+  try { override = String(PARENT.PJSK_FS_APP_URL || ''); } catch (e) { override = ''; }
+  var APP_URL = override
+    || ((forceLocal && !forceCloud) ? (LOCAL_APP + '&cb=' + Date.now()) : CLOUD_APP);
 
   var S = {
     btn: null,
@@ -123,12 +127,28 @@
       'cursor:pointer;backdrop-filter:blur(6px);user-select:none}',
       '.pjsk-fs-btn:hover{background:rgba(40,30,48,.85)}',
       '.pjsk-fs-btn:focus-visible{outline:2px solid #9ad8ff;outline-offset:2px}',
-      '#pjsk-speak{position:fixed!important;left:50%!important;bottom:0!important;',
+      '#pjsk-speak{position:fixed!important;left:50%!important;',
+      'bottom:var(--pjsk-kb,0px)!important;',
       'transform:translateX(-50%)!important;z-index:2147483300!important;',
       'width:min(720px,92vw)!important;padding:10px 12px 14px!important;',
       'background:rgba(14,11,18,.97)!important;border:1px solid rgba(255,255,255,.18)!important;',
       'border-radius:14px 14px 0 0!important;display:none}',
       '#pjsk-speak.on{display:block!important}',
+      /* 竖屏手机上（伪横屏也是竖屏布局）改成整屏竖版输入层：
+         软键盘只认设备方向，输入框跟它同向才不会横竖打架。
+         高度由 JS 按「视口高 - 键盘高」写进 --pjsk-speak-h：
+         酒馆移动端给 <html> 挂了 transform，fixed 的 inset:0 会被压成 0 高。 */
+      '#pjsk-speak.full{left:0!important;right:0!important;top:0!important;bottom:auto!important;',
+      'width:auto!important;height:var(--pjsk-speak-h,100%)!important;',
+      'transform:none!important;border:0!important;border-radius:0!important;',
+      'padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;',
+      'display:none!important;flex-direction:column;justify-content:flex-end;',
+      'background:rgba(8,6,10,.95)!important}',
+      '#pjsk-speak.full.on{display:flex!important}',
+      '#pjsk-speak.full textarea{height:min(34vh,220px)!important;font-size:16px!important;',
+      'background:#1b1620!important;border-color:rgba(255,255,255,.22)!important}',
+      '#pjsk-speak.full .row{margin-top:12px!important}',
+      '#pjsk-speak.full .row > div{height:46px!important;min-width:88px!important;font-size:15px!important}',
       '#pjsk-speak textarea{width:100%!important;height:76px!important;resize:none!important;',
       'border-radius:10px!important;border:1px solid rgba(255,255,255,.18)!important;',
       'background:#161219!important;color:#f2ecf6!important;',
@@ -206,6 +226,94 @@
     }
   }
 
+  /* ---------------- 兜底按钮条 / 手机沉浸横屏 ---------------- */
+
+  function showBar() { if (S.bar) S.bar.style.display = 'flex'; }
+  function hideBar() { if (S.bar) S.bar.style.display = 'none'; }
+
+  /**
+   * 应用页迟迟不就绪（CDN 挂了 / 白屏）时把「返回聊天」露出来，否则玩家出不去。
+   * 冷启动要拉素材索引 + 解模型，实测 8~10 秒；给足 12 秒再判定。
+   */
+  var fbTimer = 0;
+  function armFallbackBar() {
+    clearTimeout(fbTimer);
+    fbTimer = setTimeout(function () {
+      if (S.visible && !S.booted) showBar();
+    }, 12000);
+  }
+
+  /**
+   * 手机竖持时尽量换成系统真横屏。
+   * 播放器在窄屏竖屏上是 CSS 转 90° 假装横屏的：画面横了，但软键盘只认
+   * 设备方向，于是「画面横着、键盘竖着」。真正能让键盘也横过来的只有
+   * screen.orientation.lock —— 而它得先全屏，且必须在用户手势里发起
+   * （所以放在 #pjsk-entry 的 click 里调，放到 message 回调里就没手势了）。
+   * iOS Safari 既不给元素全屏也不给方向锁，失败就退回伪横屏 + 竖版输入层。
+   */
+  var immersive = false;
+
+  function isPhonePortrait() {
+    try {
+      var s = window.screen || {};
+      var w = Number(s.width) || 0, h = Number(s.height) || 0;
+      return !!w && h > w && w < 540;
+    } catch (e) { return false; }
+  }
+
+  function tryImmersive() {
+    if (!isPhonePortrait()) return;
+    try { if (PARENT.PJSK_FS_NO_IMMERSIVE) return; } catch (e) { /* 跨域就照常试 */ }
+    var de = DOC.documentElement;
+    var req = de.requestFullscreen || de.webkitRequestFullscreen;
+    if (!req) return;
+    var p;
+    try { p = req.call(de); } catch (e) { return; }
+    Promise.resolve(p).then(function () {
+      immersive = true;
+      try {
+        var so = window.screen && window.screen.orientation;
+        var lp = so && so.lock && so.lock('landscape');
+        if (lp && typeof lp.catch === 'function') {
+          lp.catch(function () { /* 没有方向锁也还能全屏，画面按伪横屏走 */ });
+        }
+      } catch (e) { /* ignore */ }
+      // 全屏 + 转屏之后尺寸会变两次，等稳了再让两边重新对齐
+      setTimeout(function () {
+        if (!S.visible) return;
+        fitFrame(0, 0, true);
+        // 个别内嵌浏览器全屏之后会把 fixed 层压成 0 高（画面直接没了）。
+        // 这种就别硬撑全屏了，退回窗口模式，横竖再难看也好过黑屏。
+        var r = S.root;
+        var h = r ? r.getBoundingClientRect().height : 0;
+        if (!h || h < hostSize().h * 0.6) releaseImmersive();
+      }, 320);
+    }).catch(function () {
+      immersive = false;   // 被浏览器拦了（iOS / 微信 / 非手势），静默退回
+    });
+  }
+
+  function releaseImmersive() {
+    if (!immersive) return;
+    immersive = false;
+    try {
+      var so = window.screen && window.screen.orientation;
+      if (so && so.unlock) so.unlock();
+    } catch (e) { /* ignore */ }
+    try {
+      var exit = DOC.exitFullscreen || DOC.webkitExitFullscreen;
+      if (DOC.fullscreenElement || DOC.webkitFullscreenElement) {
+        if (exit) exit.call(DOC);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /** 播放器菜单里的「说话 / 返回聊天」 */
+  function handleUi(action) {
+    if (action === 'speak') { if (!S.speakOpen) toggleSpeak(); }
+    else if (action === 'chat') { close(); }
+  }
+
   /* ---------------- 打开 / 关闭 ---------------- */
 
   function ensureRoot() {
@@ -221,7 +329,8 @@
 
     var bar = el('div');
     bar.id = 'pjsk-fs-bar';
-    bar.style.cssText = 'position:fixed;top:10px;left:12px;z-index:2147483200;display:flex;gap:8px;';
+    // 平时藏起来：按钮已经并进播放器菜单了，只在应用页起不来 / 报错时露出来兜底
+    bar.style.cssText = 'position:fixed;top:10px;left:12px;z-index:2147483200;display:none;gap:8px;';
     var speak = el('div', BTN_CSS, '说话');
     speak.id = 'pjsk-speak-btn';
     speak.addEventListener('click', toggleSpeak);
@@ -235,6 +344,7 @@
     sp.id = 'pjsk-speak';
     var ta = DOC.createElement('textarea');
     ta.placeholder = '说点什么…（Enter 发送，Shift+Enter 换行）';
+    ta.setAttribute('enterkeyhint', 'send');
     var row = el('div', 'display:flex;gap:8px;justify-content:flex-end;margin-top:8px');
     var cancel = el('div', BTN_CSS, '取消');
     cancel.id = 'pjsk-speak-cancel';
@@ -242,6 +352,8 @@
     ok.id = 'pjsk-speak-ok';
     cancel.addEventListener('click', toggleSpeak);
     ok.addEventListener('click', submitSpeak);
+    // 竖版整屏时点空白处收起（不会误伤「取消」——那是个按钮）
+    sp.addEventListener('click', function (e) { if (e.target === sp) toggleSpeak(); });
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitSpeak(); }
       if (e.key === 'Escape') toggleSpeak();
@@ -270,15 +382,105 @@
         if (++tries < 12 && S.visible && !S.booted) setTimeout(ping, 700);
       })();
     });
+
+    // 软键盘弹出会改 visualViewport（不改 innerHeight 的浏览器也有），
+    // 竖版输入层靠它把自己抬到键盘上沿
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncKb);
+      window.visualViewport.addEventListener('scroll', syncKb);
+    }
+    window.addEventListener('resize', syncKb);
+    window.addEventListener('resize', sizeRoot);
+    // 转屏 / 拉窗口时宿主尺寸变了：脚本帧自己是隐藏的，收不到自己的 resize，
+    // 得挂在宿主 window 上（同源才挂得动，跨域就听天由命）
+    try {
+      PARENT.addEventListener('resize', function () { sizeRoot(); syncKb(); });
+      PARENT.addEventListener('orientationchange', function () { sizeRoot(); syncKb(); });
+    } catch (e) { /* 跨域 */ }
+    sizeRoot();
     return root;
+  }
+
+  /* ---------------- 说话面板 ----------------
+   * 两种形态：
+   *   横着的时候（桌面、或者手机已经是真横屏）→ 底部一条，跟原来一样；
+   *   竖着的时候（手机竖持，播放器是 CSS 转 90° 的伪横屏）→ 整屏竖版。
+   * 后者是为了软键盘：系统键盘只认设备方向，硬把它塞进一条居中的窄栏里，
+   * 键盘从底下顶上来会把输入框盖掉，而且方向跟画面差 90°，打字很别扭。
+   */
+  function isTouch() {
+    try {
+      return (DOC.documentElement && 'ontouchstart' in DOC.documentElement)
+        || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+    } catch (e) { return false; }
+  }
+
+  function isPortraitUi() {
+    var v = hostSize();
+    return (v.h || 0) >= (v.w || 0);
+  }
+
+  /**
+   * 宿主页的可视尺寸。
+   * ⚠ 不能读 window.innerWidth —— 这段脚本跑在酒馆助手那个 v-show=false 的
+   * 隐藏脚本帧里，自己的视口是 0×0，什么都量不到；跨域读 PARENT.innerWidth
+   * 又会被拦。宿主文档是同源的，html.clientWidth/clientHeight 就是可视区。
+   */
+  function hostSize() {
+    try {
+      var de = DOC.documentElement;
+      if (de && de.clientWidth && de.clientHeight) {
+        return { w: de.clientWidth, h: de.clientHeight };
+      }
+    } catch (e) { /* ignore */ }
+    return { w: window.innerWidth || 0, h: window.innerHeight || 0 };
+  }
+
+  /** 软键盘占掉的高度：把面板整体抬到键盘上沿，别被盖住 */
+  function syncKb() {
+    if (!S.speak) return;
+    var v = hostSize();
+    var vv = window.visualViewport;
+    var kb = 0;
+    // 宿主自己的 visualViewport 拿不到（跨域），只能拿窗口高度与可视区比较；
+    // Android 会把 layout viewport 一起缩，iOS 不会 —— iOS 那边靠 focusing
+    // 浏览器自动滚动，面板高度仍是整屏，textarea 贴在底部也够用。
+    if (vv && v.h) {
+      var bottom = (vv.offsetTop || 0) + (vv.height || 0);
+      if (bottom > 0 && bottom < v.h) kb = Math.max(0, Math.round(v.h - bottom));
+    }
+    S.speak.style.setProperty('--pjsk-kb', kb + 'px');
+    S.speak.style.setProperty('--pjsk-speak-h', Math.max(0, v.h) + 'px');
+  }
+
+  /**
+   * 全屏层用像素尺寸，不用 inset:0。
+   * 酒馆移动端给 <html> 挂了 transform（matrix(1,0,0,1,0,0)），fixed 的
+   * containing block 就成了 <html> 的内容框 —— 而它高度是 0，
+   * 于是 inset:0 的层量出来 390×0，iframe 一条线，画面全黑。
+   */
+  function sizeRoot() {
+    if (!S.root) return;
+    var v = hostSize();
+    if (v.w) S.root.style.setProperty('width', v.w + 'px', 'important');
+    if (v.h) S.root.style.setProperty('height', v.h + 'px', 'important');
   }
 
   function toggleSpeak() {
     if (!S.speak) return;
     S.speakOpen = !S.speakOpen;
+    S.speak.classList.toggle('full', S.speakOpen && isTouch() && isPortraitUi());
     S.speak.classList.toggle('on', S.speakOpen);
-    if (S.speakOpen) setTimeout(function () { S.speakInput.focus(); }, 30);
-    else S.speakInput.blur();
+    syncKb();
+    if (S.speakOpen) {
+      // 等整屏面板布局好再聚焦，否则 iOS 会把焦点算在旧的底部条上
+      setTimeout(function () {
+        try { S.speakInput.focus(); } catch (e) { /* ignore */ }
+      }, S.speak.classList.contains('full') ? 80 : 30);
+    } else {
+      S.speakInput.blur();
+      S.speak.classList.remove('full');
+    }
   }
 
   function submitSpeak() {
@@ -292,16 +494,18 @@
   function open() {
     if (S.visible) return;
     S.visible = true;
+    tryImmersive();      // 必须还在用户点击的手势栈里
     injectCss();
     DOC.body.classList.add('pjsk-fs-on');
     ensureRoot();
+    sizeRoot();
     if (S.root) S.root.style.display = '';
-    if (S.bar) S.bar.style.display = 'flex';
+    hideBar();           // 按钮在播放器菜单里；这一条只在出事时露脸
     lowerForeignLayers();
     if (S.btn) S.btn.style.display = 'none';
     S.fitKey = null;   // 收起来时量不到尺寸，重开要重算一次
     fitFrame(S.lastVw, S.lastVh);
-    if (!S.booted) { toast('正在准备剧情界面…', 1800); return; }
+    if (!S.booted) { toast('正在准备剧情界面…', 1800); armFallbackBar(); return; }
     post({ type: 'resume' });
     // 已经就绪就别再推了：同一层剧本重推一次 = 从头重演一遍，
     // 而玩家只是关掉又打开而已。只有「最近一层」跟上次播的不是同一层才重推。
@@ -347,6 +551,8 @@
     restoreForeignLayers();
     if (S.btn) S.btn.style.display = '';
     if (S.speakOpen) toggleSpeak();
+    hideBar();
+    releaseImmersive();   // 回聊天页时把全屏 / 方向锁还回去，别让聊天界面横着
     // 只隐藏，不销毁。
     // 销毁 iframe 等于把整个应用重新冷启动：重新拉素材索引、重新解模型、
     // 重建 WebGL 上下文，一次 8~10 秒。玩家只是关掉看一眼聊天再打开而已，
@@ -421,7 +627,11 @@
       fitFrame(d.vw, d.vh, true);
       if (S.booted) return;
       S.booted = true;
+      clearTimeout(fbTimer);
+      hideBar();
       playCurrent();
+    } else if (d.type === 'ui') {
+      handleUi(d.action);
     } else if (d.type === 'loaded') {
       if (!d.ok) {
         toast('这段剧本没演起来' + (d.reason ? '：' + d.reason : ''));
@@ -441,6 +651,7 @@
     } else if (d.type === 'viewport') {
       fitFrame(d.vw, d.vh);
     } else if (d.type === 'fatal') {
+      showBar();          // 画面挂了，菜单点不到，只能靠这条把自己送回去
       toast('界面出错了：' + (d.title || '') , 6000);
       console.error('[pjsk-fs] 应用页致命错误', d.title, d.lines);
     }
