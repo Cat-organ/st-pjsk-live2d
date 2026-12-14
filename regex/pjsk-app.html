@@ -2866,7 +2866,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-14 20:27 (合并版)'
+    buildStamp: '2026-12-14 22:30 (合并版)'
   };
 </script>
   <style>
@@ -4528,6 +4528,20 @@
   }
 
   /**
+   * 环境光取值。「世界」里没有黄昏（世界观设定），所以黄昏染色在「世界」场景
+   * 一律不发，直接当白天处理；夜晚和其它时段照旧。
+   * 判据同时看真实地点名和实际显示的那张图——借图时画面才是观众看到的东西。
+   */
+  function ambientOf(timeName, sceneName, bgName) {
+    var v = AMBIENT[String(timeName || '').trim()];
+    if (v == null) return null;
+    if (v === FX.AmbientEvening && (isSekaiScene(sceneName) || isSekaiScene(bgName))) {
+      return FX.AmbientNormal;
+    }
+    return v;
+  }
+
+  /**
    * 把 -scene 的值拆成「真实地点名」和「用哪张背景图」：
    *
    *   -scene：宫益坂公司 前台处(显示：酒店大厅)-
@@ -5291,9 +5305,9 @@
       addSnippet(6, scenario.SpecialEffectData.length - 1, true, holdSec);
     }
 
-    /** 时段 -> 环境光。Normal 是默认值，不用发 */
-    function applyAmbient(timeName) {
-      var v = AMBIENT[String(timeName || '').trim()];
+    /** 时段 -> 环境光。Normal 是默认值，不用发。「世界」里的黄昏见 ambientOf */
+    function applyAmbient(timeName, sceneName, bgName) {
+      var v = ambientOf(timeName, sceneName, bgName);
       if (v == null || v === FX.AmbientNormal) return;
       // 必须等 ChangeBackground 演完：它结束时会把环境光重置成 Normal
       fx(v, '', 0, true);
@@ -5310,7 +5324,7 @@
      * 让相邻的 snippet 一定是 Action=6 且类型不是 24。
      */
     function ambientNoop() {
-      var v = AMBIENT[String(time || '').trim()];
+      var v = ambientOf(time, scene || lastScene, sceneBg);
       fx(v == null ? FX.AmbientNormal : v, '', 0, false);
     }
 
@@ -5387,7 +5401,7 @@
         // 开场就借图的话，地点牌从头挂着（下标 0 = 第一条片段）
         scenario.SceneMarks.push({ At: 0, Name: sceneName, Borrowed: !!bgName });
         if (noBg && warn) warnings.push(noBgWarning(sceneName, bgName, true));
-        applyAmbient(timeName);
+        applyAmbient(timeName, sceneName, bgName);
         return;
       }
 
@@ -5413,7 +5427,7 @@
       //    素材里没有这张图就**保留上一张**：跳一张无关的兜底教室图比不换更让人出戏，
       //    转场和地点字幕照常出，观众知道「换地方了」，只是画面没新图可用。
       if (!noBg) fx(FX.ChangeBackground, r.id, 0, true);
-      applyAmbient(timeName);
+      applyAmbient(timeName, sceneName, bgName);
 
       // ③ 遮罩退去
       if (kind === 'sekai') fx(FX.SekaiIn, '', SEKAI_SEC, true);
@@ -5467,7 +5481,7 @@
         return;
       }
       if (!scene) {
-        applyAmbient(time);
+        applyAmbient(time, lastScene, sceneBg);
         // 只写了 -黑屏转场-、没换场景：就在这儿盖一次黑幕
         if (wantCurtain && bgSet) {
           var prevTalk = scenario.TalkData[scenario.TalkData.length - 1];
