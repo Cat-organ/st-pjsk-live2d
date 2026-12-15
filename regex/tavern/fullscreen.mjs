@@ -91,6 +91,70 @@
     return true;
   }
 
+  /* ---------------- 酒馆接口桥 ----------------
+   * 应用页跑在跨域 iframe（Cloudflare Pages）里，拿不到酒馆注入的
+   * TavernHelper / getChatMessages / getWorldbook 等函数，于是好感变量读不到、
+   * 剧情面板没有条目、学年人设开关显示「不在酒馆里」。
+   * 这里跑在酒馆页面的脚本帧里，能直接调这些接口：应用页发
+   * {type:'api', name, args} 过来，调完把结果 JSON 化发回去。
+   * 只放行白名单里的接口，不把任意函数暴露给跨域页面。
+   */
+  var API_WHITELIST = {
+    getChatMessages: 1,
+    getCurrentMessageId: 1,
+    getLastMessageId: 1,
+    getVariables: 1,
+    getAllVariables: 1,
+    getWorldbook: 1,
+    getWorldbookNames: 1,
+    replaceWorldbook: 1,
+    updateWorldbookWith: 1,
+  };
+
+  function findApi(name) {
+    if (!API_WHITELIST[name]) return null;
+    var roots = [window];
+    try { if (PARENT && PARENT !== window) roots.push(PARENT); } catch (e) { /* ignore */ }
+    for (var i = 0; i < roots.length; i++) {
+      var r = roots[i];
+      try {
+        if (r.TavernHelper && typeof r.TavernHelper[name] === 'function') {
+          return { fn: r.TavernHelper[name], self: r.TavernHelper };
+        }
+        if (typeof r[name] === 'function') return { fn: r[name], self: r };
+      } catch (e) { /* 跨域访问父页会抛，试下一个 */ }
+    }
+    return null;
+  }
+
+  function handleApi(d) {
+    var id = d.id;
+    function back(msg) {
+      msg.type = 'api-result';
+      msg.id = id;
+      post(msg);
+    }
+    var hit = findApi(d.name);
+    if (!hit) { back({ ok: false, error: 'noapi', noapi: true }); return; }
+    var args = [];
+    try { args = JSON.parse(d.args || '[]'); } catch (e) { args = []; }
+    if (!Array.isArray(args)) args = [args];
+    Promise.resolve()
+      .then(function () { return hit.fn.apply(hit.self, args); })
+      .then(function (val) {
+        var json = 'null';
+        try { json = JSON.stringify(val === undefined ? null : val); }
+        catch (e) {
+          back({ ok: false, error: '无法序列化返回值: ' + ((e && e.message) || e) });
+          return;
+        }
+        back({ ok: true, json: json });
+      })
+      .catch(function (e) {
+        back({ ok: false, error: String((e && e.message) || e) });
+      });
+  }
+
   /* ---------------- 样式（只注入一次） ---------------- */
 
   // 按钮单独用内联样式：酒馆的全局 div / 按钮规则优先级很高，class 里的
@@ -620,7 +684,7 @@
     }
     var d = ev.data;
     if (!d || d.source !== 'pjsk-app') return;
-    if (!S.visible && d.type !== 'fatal') return;
+    if (!S.visible && d.type !== 'fatal' && d.type !== 'api') return;
 
     if (d.type === 'ready') {
       if (!d.booted) return;
@@ -650,6 +714,8 @@
       if (!S.wantIntro) toast('这一幕演完了 · 点右上角「说话」接着聊', 3600);
     } else if (d.type === 'viewport') {
       fitFrame(d.vw, d.vh);
+    } else if (d.type === 'api') {
+      handleApi(d);
     } else if (d.type === 'fatal') {
       showBar();          // 画面挂了，菜单点不到，只能靠这条把自己送回去
       toast('界面出错了：' + (d.title || '') , 6000);

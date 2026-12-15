@@ -2866,7 +2866,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-15 00:46 (合并版)'
+    buildStamp: '2026-12-15 14:09 (合并版)'
   };
 </script>
   <style>
@@ -7348,6 +7348,79 @@
   var endSent = false;
   var hostAutoSaved = null;
 
+  /* ---------------- 宿主桥：酒馆接口 RPC ----------------
+   * 同层模式（?host=1）下本页跑在跨域 iframe 里，拿不到酒馆注入的
+   * TavernHelper / getChatMessages / getWorldbook 等函数：好感变量读不到、
+   * 剧情面板没有条目、学年人设开关显示「不在酒馆里」。
+   * host（fullscreen.mjs）跑在酒馆页面的脚本帧里，能直接调这些接口；这里把
+   * 它包成 Promise，并在 window 上挂一个同名的 TavernHelper 影子对象，
+   * 让 thApi() 和 story.core.js 里的 IN_TAVERN 判断照常工作。
+   */
+  var TAVERN_RPC = (function () {
+    var seq = 0;
+    var pending = {};
+    function call(name, args) {
+      return new Promise(function (resolve, reject) {
+        if (!HOST.on) { reject(new Error('no-host')); return; }
+        var id = 'a' + (++seq) + '_' + Date.now();
+        var timer = setTimeout(function () {
+          if (!pending[id]) return;
+          delete pending[id];
+          reject(new Error('timeout:' + name));
+        }, 15000);
+        pending[id] = { resolve: resolve, reject: reject, timer: timer };
+        if (!HOST.post({ type: 'api', id: id, name: name, args: JSON.stringify(args || []) })) {
+          clearTimeout(timer);
+          delete pending[id];
+          reject(new Error('no-host'));
+        }
+      });
+    }
+    function settle(d) {
+      var p = pending[d.id];
+      if (!p) return;
+      delete pending[d.id];
+      clearTimeout(p.timer);
+      if (!d.ok) {
+        var err = new Error(d.error || 'api failed');
+        if (d.noapi) err.noapi = true;
+        p.reject(err);
+        return;
+      }
+      try { p.resolve(d.json == null ? null : JSON.parse(d.json)); }
+      catch (e) { p.reject(e); }
+    }
+    return { call: call, settle: settle };
+  })();
+  global.PJSK_TAVERN_RPC = TAVERN_RPC;
+
+  (function installHostTavernShim() {
+    if (!HOST.on) return;
+    // 万一这一页本身就在酒馆同源环境里、真接口已经在，就别盖掉
+    try {
+      if (typeof global.getWorldbook === 'function') return;
+      if (global.TavernHelper && typeof global.TavernHelper.getWorldbook === 'function') return;
+    } catch (e) { /* ignore */ }
+    var methods = [
+      'getChatMessages', 'getCurrentMessageId', 'getLastMessageId',
+      'getVariables', 'getAllVariables',
+      'getWorldbook', 'getWorldbookNames',
+      'replaceWorldbook', 'updateWorldbookWith',
+    ];
+    var shim = {};
+    methods.forEach(function (name) {
+      shim[name] = function () {
+        return TAVERN_RPC.call(name, [].slice.call(arguments));
+      };
+    });
+    try { global.TavernHelper = shim; } catch (e) { /* ignore */ }
+    global.addEventListener('message', function (ev) {
+      var d = ev.data;
+      if (!d || d.source !== 'pjsk-host' || d.type !== 'api-result') return;
+      TAVERN_RPC.settle(d);
+    });
+  })();
+
   /**
    * 告诉宿主「我这边认识的世界有多大」。
    * 正常情况 iframe 里的 innerWidth/innerHeight 就等于元素尺寸；但跨站 iframe
@@ -9171,6 +9244,16 @@
         return global.TavernHelper[name].bind(global.TavernHelper);
       }
     } catch (e) {}
+    // 同源父页面（旧的楼层内嵌形态）也认
+    try {
+      var p = global.parent;
+      if (p && p !== global) {
+        if (typeof p[name] === 'function') return p[name].bind(p);
+        if (p.TavernHelper && typeof p.TavernHelper[name] === 'function') {
+          return p.TavernHelper[name].bind(p.TavernHelper);
+        }
+      }
+    } catch (e) {}
     return null;
   }
 
@@ -9263,19 +9346,36 @@
   }
 
   /** 当前楼层号；拿不到就 -1（酒馆里 getChatMessages 认负数 = 从最后往前数） */
-  function affFloor() {
+  async function affFloor() {
     var id = null;
     try {
       var g = thApi('getCurrentMessageId');
-      if (g) id = g();
+      if (g) id = await g();
     } catch (e) {}
     if (id === undefined || id === null || isNaN(id)) {
       try {
         var l = thApi('getLastMessageId');
-        if (l) id = l();
+        if (l) id = await l();
       } catch (e) {}
     }
-    return typeof id === 'number' ? id : -1;
+    var n = Number(id);
+    return isFinite(n) && id !== null && id !== '' ? n : -1;
+  }
+
+  /**
+   * 一条楼层消息 -> { charId: 好感 }。
+   * MVU 会把变量挂在 message.data（里面可能是 stat_data 或 display_data），
+   * 也可能只在 message.variables 里；几层都试，谁先解析出好感就用谁。
+   */
+  function affMapFromMsg(m) {
+    if (!m) return {};
+    var cands = [m.data && m.data.stat_data, m.data && m.data.display_data, m.data, m.variables];
+    for (var i = 0; i < cands.length; i++) {
+      if (!cands[i]) continue;
+      var mm = affMapOf(cands[i]);
+      if (Object.keys(mm).length) return mm;
+    }
+    return {};
   }
 
   /** 一层 stat_data -> { charId: 数值 } */
@@ -9285,19 +9385,29 @@
     return affMapByName(names);
   }
 
-  /** 读某一层的 MVU 变量表：三层兜底，返回 stat_data（或整张表） */
+  /** 读某一层的 MVU 变量表：三层兜底，挑第一份能解析出好感的数据 */
   async function affReadStat(msgId) {
-    if (msgId === undefined || msgId === null) msgId = affFloor();
+    if (msgId === undefined || msgId === null) msgId = await affFloor();
 
-    // 1) 当前楼层消息里的 data.stat_data（mvu-1029 的读法，最通用）
+    var cands = [];
+    function add(src, v) {
+      if (!v) return;
+      cands.push({ src: src, v: v });
+      if (typeof v === 'object') {
+        if (v.stat_data) cands.push({ src: src + '.stat_data', v: v.stat_data });
+        if (v.display_data) cands.push({ src: src + '.display_data', v: v.display_data });
+      }
+    }
+
+    // 1) 当前楼层消息里的 data（mvu-1029 的读法，最通用）
     var getMsgs = thApi('getChatMessages');
     if (getMsgs) {
       try {
         var msgs = await getMsgs(msgId);
-        var d = msgs && msgs[0] && msgs[0].data;
-        if (d && (d.stat_data || d.display_data)) {
-          affSource = '楼层变量';
-          return d.stat_data || d.display_data;
+        var m0 = msgs && msgs[0];
+        if (m0) {
+          add('楼层变量', m0.data);
+          add('楼层变量', m0.variables);
         }
       } catch (e) {}
     }
@@ -9306,20 +9416,31 @@
     try {
       if (global.Mvu && typeof global.Mvu.getMvuData === 'function') {
         var mv = global.Mvu.getMvuData({ type: 'message', message_id: msgId });
-        if (mv && mv.stat_data) { affSource = 'Mvu.getMvuData'; return mv.stat_data; }
+        add('Mvu.getMvuData', mv && (mv.stat_data || mv));
       }
     } catch (e) {}
 
-    // 3) 变量表（有的世界书直接把好感写在聊天变量里）
+    // 3) 变量表（有的世界书直接把好感写在消息楼层变量里）
     var getVars = thApi('getVariables') || thApi('getAllVariables');
     if (getVars) {
       try {
         var v = await getVars({ type: 'message', message_id: msgId });
         if (!v) v = await getVars();
-        if (v) { affSource = '变量表'; return v.stat_data || v; }
+        add('变量表', v);
       } catch (e) {}
     }
-    return null;
+
+    if (!cands.length) return null;
+    for (var i = 0; i < cands.length; i++) {
+      var map = affMapOf(cands[i].v);
+      if (map && Object.keys(map).length) {
+        affSource = cands[i].src;
+        return cands[i].v;
+      }
+    }
+    // 读到了变量但里面还没有好感：原样返回第一份，让上层显示「还没有好感数据」
+    affSource = cands[0].src;
+    return cands[0].v;
   }
 
   /**
@@ -9334,8 +9455,7 @@
         try {
           var msgs = await getMsgs('0-' + (curId - 1));
           for (var i = (msgs || []).length - 1; i >= 0; i--) {
-            var d = msgs[i] && msgs[i].data;
-            var m = affMapOf(d && (d.stat_data || d.display_data));
+            var m = affMapFromMsg(msgs[i]);
             if (Object.keys(m).length) return m;
           }
         } catch (e) {}
@@ -9345,7 +9465,7 @@
         for (var k = curId - 1; k >= Math.max(1, curId - 8); k--) {
           try {
             var mv = global.Mvu.getMvuData({ type: 'message', message_id: k });
-            var m2 = affMapOf(mv && mv.stat_data);
+            var m2 = affMapOf(mv && (mv.stat_data || mv));
             if (Object.keys(m2).length) return m2;
           } catch (e) {}
         }
@@ -9874,7 +9994,7 @@
 
   /** 算出这一轮各角色的好感变化（当前楼层 - 上一轮楼层） */
   async function favorLoad() {
-    var cur = affFloor();
+    var cur = await affFloor();
     var now = affMapOf(await affReadStat(cur));
     var before = await affPrevMap(cur);
     var out = {};

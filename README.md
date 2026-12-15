@@ -89,8 +89,16 @@ postMessage 协议（改代码时对照）：
 | 页面 → 宿主 | `intent` | 要往酒馆发一条消息（开局提示词 / 地图前往 / 玩家输入） |
 | 页面 → 宿主 | `choice` | 选项收口，带要写回那一层的正文和 extra |
 | 页面 → 宿主 | `fatal` | 致命错误，宿主负责提示 |
+| 页面 → 宿主 | `api` | 调酒馆接口（好感变量 / 世界书）：`name` + JSON `args` |
+| 宿主 → 页面 | `api-result` | 把接口返回值 JSON 化发回（白名单，只放行读写所需接口） |
 
 页面只在带 `?host=1` 时进外部模式；不带就是普通网页，行为和老版一致。
+
+应用页是跨域 iframe，拿不到酒馆注入的 `TavernHelper`；所以好感变量、剧情条目、
+学年人设开关都走 `api` / `api-result` 这组消息，由同源的 `fullscreen.mjs` 代调
+`getChatMessages` / `getVariables` / `getWorldbook` / `replaceWorldbook` 等接口。
+页面这边在 `window.TavernHelper` 上挂了同名影子对象（只在 `?host=1` 且没有真接口时），
+`thApi()` 和 `story.core.js` 的 `IN_TAVERN` 判断不用改。
 
 ### 两个踩过的坑（改这段代码前先看一眼）
 
