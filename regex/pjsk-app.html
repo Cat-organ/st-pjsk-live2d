@@ -409,9 +409,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      /* 按钮多了，间距收紧（原来是 40.4）：整块面板从 681 收到 575 左右 */
-      gap: 20px;
-      padding: 64px 0 26px;
+      /* 按钮多了，间距收紧（原来是 40.4）：加入「播放历史」后整块面板约 681，仍在 720 舞台内 */
+      gap: 12px;
+      padding: 64px 0 14px;
     }
 
     .pjsdk-menu-inner > * {
@@ -537,6 +537,14 @@
       height: 22px;
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 播放历史：带回转箭头的时钟 */
+    .pjsdk-menu-ic.history {
+      width: 24px;
+      height: 23px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath fill-rule='evenodd' d='M16 2a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 3.2a9.8 9.8 0 1 1 0 19.6 9.8 9.8 0 0 1 0-19.6z'/%3E%3Cpath d='M15 7.2h2.2v7.5l5.6 3.2-1.1 1.9-6.7-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath fill-rule='evenodd' d='M16 2a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 3.2a9.8 9.8 0 1 1 0 19.6 9.8 9.8 0 0 1 0-19.6z'/%3E%3Cpath d='M15 7.2h2.2v7.5l5.6 3.2-1.1 1.9-6.7-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     }
 
     /* 好感：一颗心 */
@@ -2853,6 +2861,278 @@
 .pjsdk-story .pjsdk-story-send-go:hover { background: #8bf1e3; }
 
 </style>
+  <!-- 播放历史面板的样式 -->
+  <style>
+/* ---- player/history.css ---- */
+/* 播放历史面板（history.js 建 DOM）。
+   覆盖整个舞台：左侧/底部是随机背景图，右侧是「历史对话」卡片列表。
+   样式全部限定在 .pjsdk-hist 里，不影响其他面板。 */
+.pjsdk-hist{
+  position:absolute;
+  inset:0;
+  z-index:12;
+  display:none;
+  overflow:hidden;
+  background:#151624;
+  color:#1d1d27;
+  font-family:"M PLUS Rounded 1c","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",
+              system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.pjsdk-hist.open{display:block}
+.pjsdk-hist, .pjsdk-hist *{box-sizing:border-box}
+.pjsdk-hist button{font-family:inherit}
+
+/* ── 背景 ───────────────────────────────────────────── */
+.pjsdk-hist .pjsdk-hist-bg{
+  position:absolute;inset:0;z-index:0;
+  background-color:#232741;
+  background-size:cover;
+  background-position:center;
+  transform:scale(1.02);
+  animation:pjsk-hist-drift 26s ease-in-out infinite alternate;
+}
+@keyframes pjsk-hist-drift{
+  from{transform:scale(1.02)}
+  to{transform:scale(1.08)}
+}
+.pjsdk-hist .pjsdk-hist-scrim{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg, rgba(10,10,24,.02) 0%, rgba(10,10,24,.08) 42%, rgba(10,10,24,.36) 100%),
+    linear-gradient(0deg, rgba(10,10,24,.22) 0%, rgba(10,10,24,0) 34%);
+}
+
+/* ── 右侧面板 ───────────────────────────────────────── */
+.pjsdk-hist .pjsdk-hist-panel{
+  position:absolute;z-index:2;
+  top:0;right:26px;bottom:16px;
+  width:438px;
+  display:flex;flex-direction:column;
+  padding-top:24px;
+}
+.pjsdk-hist .pjsdk-hist-head{
+  flex:none;
+  display:inline-flex;align-items:baseline;gap:1px;
+  width:max-content;
+  margin:0 0 12px 2px;
+  padding:3px 14px 6px;
+  background:rgba(10,10,16,.86);
+  box-shadow:0 6px 18px -8px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.15);
+  transform:skewX(-9deg);
+  font-weight:900;font-size:24px;line-height:1;letter-spacing:.03em;
+  white-space:nowrap;
+}
+.pjsdk-hist .pjsdk-hist-head span{display:inline-block;transform:skewX(9deg)}
+.pjsdk-hist .pjsdk-hist-head .a{color:#fff}
+.pjsdk-hist .pjsdk-hist-head .b{
+  color:#68c7ff;
+  text-shadow:2px 0 0 rgba(255,82,145,.55), -2px 0 0 rgba(86,255,224,.4);
+}
+
+/* 列表滚动区（含加载更多） */
+.pjsdk-hist .pjsdk-hist-scroll{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  display:flex;flex-direction:column;
+  padding:2px 4px 10px 2px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.88) rgba(255,255,255,.24);
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%);
+}
+.pjsdk-hist .pjsdk-hist-scroll::-webkit-scrollbar{width:6px}
+.pjsdk-hist .pjsdk-hist-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,.22);border-radius:99px}
+.pjsdk-hist .pjsdk-hist-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.88);border-radius:99px}
+
+.pjsdk-hist .pjsdk-hist-list{
+  display:flex;flex-direction:column;gap:16px;
+  flex:none;
+}
+
+/* 一行 = 白卡片 + 右侧 i */
+.pjsdk-hist .pjsdk-hist-row{
+  display:flex;align-items:center;gap:10px;flex:none;
+}
+.pjsdk-hist .pjsdk-hist-card{
+  position:relative;flex:1 1 auto;min-width:0;
+  display:block;margin:0;padding:11px 14px 12px;
+  border:0;border-radius:12px;
+  background:rgba(255,255,255,.96);
+  color:#22222e;text-align:left;
+  cursor:pointer;
+  box-shadow:0 8px 20px -12px rgba(10,12,30,.55);
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.pjsdk-hist .pjsdk-hist-card:hover{
+  transform:translateY(-1px);background:#fff;
+  box-shadow:0 12px 24px -12px rgba(10,12,30,.6);
+}
+.pjsdk-hist .pjsdk-hist-card:active{transform:scale(.995)}
+.pjsdk-hist .pjsdk-hist-card:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+
+.pjsdk-hist .pjsdk-hist-title{
+  font-size:16px;font-weight:800;line-height:1.2;letter-spacing:.02em;
+  padding-bottom:7px;
+  border-bottom:1px solid rgba(24,24,40,.16);
+}
+.pjsdk-hist .pjsdk-hist-desc{
+  margin-top:8px;
+  padding-right:44px;             /* 给右侧头像列让位 */
+  font-size:12.5px;line-height:1.6;color:#4b4b5a;
+  white-space:pre-line;
+  overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;
+  overflow-wrap:anywhere;
+}
+.pjsdk-hist .pjsdk-hist-avas{
+  position:absolute;right:12px;top:60%;
+  transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;
+}
+.pjsdk-hist .pjsdk-hist-avas > * + *{margin-top:-6px}
+.pjsdk-hist .pjsdk-hist-ava,
+.pjsdk-hist .pjsdk-hist-ava-fallback,
+.pjsdk-hist .pjsdk-hist-ava-more{
+  width:34px;height:34px;border-radius:50%;
+  border:2px solid #fff;
+  flex:none;
+  box-shadow:0 2px 7px rgba(20,20,50,.25);
+}
+.pjsdk-hist .pjsdk-hist-ava{
+  display:block;object-fit:cover;background:#e8eaf3;
+}
+.pjsdk-hist .pjsdk-hist-ava-fallback{
+  display:grid;place-items:center;
+  color:#fff;font-size:13px;font-weight:800;line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.pjsdk-hist .pjsdk-hist-ava-more{
+  display:grid;place-items:center;
+  background:#6d6f86;color:#fff;
+  font-size:11px;font-weight:800;line-height:1;
+}
+
+.pjsdk-hist .pjsdk-hist-info{
+  flex:none;width:30px;height:30px;padding:0;margin:0;
+  border:0;border-radius:50%;
+  display:grid;place-items:center;
+  background:#fff;color:#30303e;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:18px;font-weight:700;font-style:italic;line-height:1;
+  cursor:pointer;
+  box-shadow:0 5px 14px -6px rgba(0,0,0,.55);
+  transition:transform .15s ease, background .15s ease;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.pjsdk-hist .pjsdk-hist-info:hover{transform:scale(1.08);background:#eef8ff}
+.pjsdk-hist .pjsdk-hist-info:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+
+/* 状态 / 加载更多 */
+.pjsdk-hist .pjsdk-hist-empty,
+.pjsdk-hist .pjsdk-hist-end,
+.pjsdk-hist .pjsdk-hist-error{
+  flex:none;text-align:center;padding:16px 10px;
+  font-size:12.5px;line-height:1.6;
+  color:rgba(255,255,255,.88);
+  text-shadow:0 1px 4px rgba(0,0,0,.55);
+  white-space:pre-line;
+}
+.pjsdk-hist .pjsdk-hist-empty{padding:42px 10px}
+.pjsdk-hist .pjsdk-hist-error{color:#ffd8dd;padding:10px 8px 2px}
+.pjsdk-hist .pjsdk-hist-end{padding:12px 8px 4px;font-size:11.5px;opacity:.8}
+.pjsdk-hist .pjsdk-hist-more{
+  flex:none;align-self:center;
+  margin-top:16px;
+  min-width:156px;height:38px;padding:0 20px;
+  border:0;border-radius:999px;
+  background:rgba(255,255,255,.94);color:#2c2c3a;
+  font-weight:800;font-size:14px;letter-spacing:.04em;
+  cursor:pointer;
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.5);
+  transition:transform .15s ease, background .15s ease, opacity .15s ease;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.pjsdk-hist .pjsdk-hist-more:hover{background:#fff;transform:translateY(-1px)}
+.pjsdk-hist .pjsdk-hist-more:disabled{opacity:.62;cursor:default;transform:none}
+.pjsdk-hist .pjsdk-hist-more:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+
+/* 关闭 */
+.pjsdk-hist .pjsdk-hist-close{
+  position:absolute;z-index:6;right:28px;top:16px;
+  width:40px;height:40px;padding:0;margin:0;
+  border:0;border-radius:50%;
+  background:rgba(20,22,38,.36);
+  cursor:pointer;
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  transition:background .15s ease;
+  appearance:none;-webkit-appearance:none;
+}
+.pjsdk-hist .pjsdk-hist-close:hover{background:rgba(20,22,38,.58)}
+.pjsdk-hist .pjsdk-hist-close:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+.pjsdk-hist .pjsdk-hist-close::before,
+.pjsdk-hist .pjsdk-hist-close::after{
+  content:"";position:absolute;left:50%;top:50%;
+  width:20px;height:2.5px;margin:-1.25px 0 0 -10px;
+  border-radius:2px;background:#fff;
+}
+.pjsdk-hist .pjsdk-hist-close::before{transform:rotate(45deg)}
+.pjsdk-hist .pjsdk-hist-close::after{transform:rotate(-45deg)}
+
+/* ── 完整文本弹层 ───────────────────────────────────── */
+.pjsdk-hist .pjsdk-hist-modal{
+  position:absolute;inset:0;z-index:30;
+  display:none;place-items:center;
+  background:rgba(10,12,24,.62);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+}
+.pjsdk-hist .pjsdk-hist-modal.open{display:grid}
+.pjsdk-hist .pjsdk-hist-modal-box{
+  width:min(760px,82%);max-height:78%;
+  display:flex;flex-direction:column;
+  border-radius:16px;
+  background:rgba(26,28,44,.97);
+  color:#eef0f8;
+  overflow:hidden;
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.14);
+}
+.pjsdk-hist .pjsdk-hist-modal-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:13px 18px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.pjsdk-hist .pjsdk-hist-modal-title{
+  font-size:15px;font-weight:800;letter-spacing:.04em;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pjsdk-hist .pjsdk-hist-modal-x{
+  flex:none;height:32px;padding:0 14px;
+  border:0;border-radius:999px;
+  background:rgba(255,255,255,.12);color:#f2f4ff;
+  font-size:13px;font-weight:700;letter-spacing:.04em;
+  cursor:pointer;
+  transition:background .15s ease;
+}
+.pjsdk-hist .pjsdk-hist-modal-x:hover{background:rgba(255,255,255,.22)}
+.pjsdk-hist .pjsdk-hist-modal-body{
+  margin:0;padding:16px 20px 20px;
+  overflow:auto;
+  white-space:pre-wrap;word-break:break-word;
+  font:13.5px/1.85 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:rgba(240,242,255,.92);
+  user-select:text;
+  -webkit-overflow-scrolling:touch;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .pjsdk-hist, .pjsdk-hist *{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+
+</style>
 <script>
   /* ============================================================
      唯一要改的地方：assetBase 指向你的素材根目录
@@ -2866,7 +3146,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-15 14:09 (合并版)'
+    buildStamp: '2026-12-17 01:33 (合并版)'
   };
 </script>
   <style>
@@ -6901,6 +7181,12 @@
    * 只读 mes），只在「重新播放」时被取出来拼回完整剧本。
    */
   function commit(id) {
+    // 播放历史（旧楼层）里的选项：照常演选中的那一支，但不往当前聊天楼层写回，
+    // 否则会把玩家正在进行的这层剧情改成历史楼层的分支。
+    if (st.app && st.app.playingHistory) {
+      st.committed = id;
+      return true;
+    }
     if (!tavernReady()) return false;
     if (st.committed === id) return true;
     var idx = currentMesId();
@@ -8783,6 +9069,7 @@
     closeLog();
     closeAff();
     closeStory();
+    closeHistory();
     if (!app.player) return;
     ensureMap(app.player);
     renderMapEvents();          // 每次打开都重掷随机事件
@@ -8808,10 +9095,38 @@
     closeLog();
     closeMap();
     closeAff();
+    closeHistory();
     hideHint();                 // 「点击画面继续」那条提示会压在面板上
     var ui = storyUI();
     if (!ui) {
       mapToast('剧情面板没加载（player/story.js）');
+      return;
+    }
+    ui.open();
+  }
+
+  /* ── 播放历史面板 ────────────────────────────────────────────────────
+   * 面板本体在 history.js：读历史 <game> 楼层、预览、完整文本弹层、回放。
+   */
+  function historyUI() {
+    return global.PJSK_HISTORY_UI || null;
+  }
+
+  function closeHistory() {
+    var ui = historyUI();
+    if (ui && ui.isOpen()) ui.close();
+  }
+
+  function openHistory() {
+    closeMenu();
+    closeLog();
+    closeMap();
+    closeAff();
+    closeStory();
+    hideHint();
+    var ui = historyUI();
+    if (!ui) {
+      mapToast('播放历史面板没加载（player/history.js）');
       return;
     }
     ui.open();
@@ -9722,6 +10037,7 @@
     closeMap();
     closeLog();
     closeStory();
+    closeHistory();
     if (!app.player) return;
     if (affCloseTimer) { clearTimeout(affCloseTimer); affCloseTimer = 0; }
 
@@ -10021,6 +10337,7 @@
     closeMap();
     closeAff();
     closeStory();
+    closeHistory();
     if (!app.player) return;
     ensureLog(app.player);
 
@@ -10073,6 +10390,7 @@
     closeAff();
     closeMap();
     closeStory();
+    closeHistory();
     favorReset();
     // 重播要重新读一遍这一楼：选项可能被选过，也可能是刚手改过的文本。
     // 收口后的正文只剩一支，另一支在 extra 里——先拼回来再播。
@@ -10701,6 +11019,8 @@
       + '<div class="pjsdk-menu-close" role="button" tabindex="0" aria-label="关闭"></div>'
       + '<button type="button" class="pjsdk-menu-btn" data-k="replay">'
       + '<i class="pjsdk-menu-ic play"></i><span>重新播放</span></button>'
+      + '<button type="button" class="pjsdk-menu-btn" data-k="history">'
+      + '<i class="pjsdk-menu-ic history"></i><span>播放历史</span></button>'
       + '<button type="button" class="pjsdk-menu-btn" data-k="story">'
       + '<i class="pjsdk-menu-ic story"></i><span>剧情</span></button>'
       + '<button type="button" class="pjsdk-menu-btn" data-k="map">'
@@ -10742,6 +11062,10 @@
     menuPanel.querySelector('[data-k="replay"]').addEventListener('click', function (e) {
       e.stopPropagation();
       replay();
+    });
+    menuPanel.querySelector('[data-k="history"]').addEventListener('click', function (e) {
+      e.stopPropagation();
+      openHistory();
     });
     menuPanel.querySelector('[data-k="log"]').addEventListener('click', function (e) {
       e.stopPropagation();
@@ -10821,6 +11145,7 @@
       if (e.key !== 'Escape') return;
       if (skipEl && skipEl.classList.contains('open')) { closeSkip(); return; }
       if (moreEl && moreEl.classList.contains('open')) { closeMorePanel(); return; }
+      if (historyUI() && historyUI().escape && historyUI().escape()) return;
       if (storyUI() && storyUI().escape && storyUI().escape()) return;
       if (affEl && affEl.classList.contains('open')) { closeAff(); return; }
       if (logEl && logEl.classList.contains('open')) { closeLog(); return; }
@@ -11293,11 +11618,13 @@
     app.sendIntent = sendIntent;         // 地图 / 剧情共用的「发给 AI」
     app.stageToast = mapToast;
     app.openStory = openStory;           // 剧情面板（story.js 提供本体）
+    app.openHistory = openHistory;       // 播放历史面板（history.js 提供本体）
     app.hideHint = hideHint;
     app.closeStory = closeStory;
     // 好感：面板开关 + 数据（测试 / 世界书调试可以直接塞一份）
     app.openAff = openAff;
     app.closeAff = closeAff;
+    app.profileUrl = profileUrl;         // 播放历史头像复用同一套地址规则
     app.affUnits = AFF_UNITS;
     Object.defineProperty(app, 'affection', { get: function () { return affData; } });
     app.readAffection = affLoad;
@@ -11410,6 +11737,7 @@
       HOST.post({ type: 'loaded', ok: false, id: d.id || null, reason: 'empty' });
       return;
     }
+    app.playingHistory = false;
     play(t, d.type === 'intro' ? '开场' : '宿主剧本').then(function (ok) {
       HOST.post({
         type: 'loaded', ok: !!ok, id: d.id || null,
@@ -12527,6 +12855,569 @@ return {
         picked: picked ? titleOf(picked.rec, picked.ctx) : '',
       };
     },
+  };
+})(window);
+
+</script>
+  <script>
+/* ---- player/history.js ---- */
+/**
+ * 播放历史面板：列出历史楼层里带 <game> 的 AI 对话，点一条就能回放那一段。
+ *
+ * 数据来源（酒馆内实时读，同层模式经 boot.js 的 RPC 桥）：
+ *   getLastMessageId / getChatMessages(message_id_range, { role:'assistant' })
+ *   · 默认先取最新 8 条，底部「加载更多」再往前翻 8 条，直到最早一话
+ *   · 显示顺序：最新在最上面；卡片标题是「第N话」（N = message_id + 1）
+ *   · 卡片预览只放 <game> 块里的正文：旁白 + 角色台词（去掉导演指令和
+ *     角色括号里的动作/表情指令，即「普通-摇头;平静」这类）
+ *   · 右侧角色头像取该楼层里说过话 / 有动作的角色（按首次登场排序）
+ *   · 右侧「i」按钮弹层显示该楼层 <game> 块内的完整原文（含所有指令）
+ *   · 点卡片关闭面板并播放那层；非最新一话的回放不写回聊天楼层
+ *
+ * 依赖：PJSK_APP（player.root / charMap / profileUrl / play）、PJSK_PARSER、PJSK_CONFIG。
+ */
+(function (global) {
+  'use strict';
+
+  var app = global.PJSK_APP;
+  var P = global.PJSK_PARSER || {};
+
+  var PAGE = 8;        // 默认 / 每次加载更多的条数
+  var CHUNK = 20;      // 一次向酒馆要多少个楼层的消息
+
+  var wrap = null;
+  var bgEl = null;
+  var listEl = null;
+  var moreBtn = null;
+  var modalEl = null;
+  var modalTitleEl = null;
+  var modalBodyEl = null;
+
+  var openFlag = false;
+  var gen = 0;             // 打开代际：关掉重开时丢弃上一次还在飞的请求
+  var loading = false;
+  var fetched = [];        // 已从酒馆解析出的全部条目（最新在前）
+  var shown = 0;           // 当前展示到第几条：默认 8，「加载更多」+8
+  var lastId = -1;
+  var nextMax = null;      // 下一次往更早翻时，从哪个楼层开始
+  var exhausted = false;
+  var lastError = '';
+  var lastBg = '';
+  var modalEntry = null;
+
+  var PALETTE = ['#4455dd', '#88aa22', '#ee1166', '#e68a00', '#884499',
+                 '#2f8fd8', '#c8643e', '#4d8f6b'];
+
+  /* ---------------- 酒馆接口（同层时是 boot.js 挂的影子对象） ---------------- */
+
+  function thApi(name) {
+    try {
+      if (global.TavernHelper && typeof global.TavernHelper[name] === 'function') {
+        return global.TavernHelper[name].bind(global.TavernHelper);
+      }
+      if (typeof global[name] === 'function') return global[name];
+    } catch (e) { /* ignore */ }
+    try {
+      var p = global.parent;
+      if (p && p !== global) {
+        if (p.TavernHelper && typeof p.TavernHelper[name] === 'function') {
+          return p.TavernHelper[name].bind(p.TavernHelper);
+        }
+        if (typeof p[name] === 'function') return p[name].bind(p);
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  /* ---------------- 角色 / 头像 ---------------- */
+
+  function charOf(name) {
+    var n = String(name || '').trim();
+    if (!n) return null;
+    var C = global.PJSK_CONFIG;
+    var dir = (C && typeof C.resolveCharacter === 'function') ? C.resolveCharacter(n) : null;
+    var c = dir && app && app.charMap && app.charMap[dir];
+    if (!c) return null;
+    var url = '';
+    try { if (typeof app.profileUrl === 'function') url = app.profileUrl(c.charId) || ''; } catch (e) { /* ignore */ }
+    return { key: dir, id: c.charId, name: c.name || n, url: url };
+  }
+
+  function colorOf(name) {
+    var s = String(name || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return PALETTE[Math.abs(h) % PALETTE.length];
+  }
+
+  function fallbackAva(ch) {
+    var el = document.createElement('span');
+    el.className = 'pjsdk-hist-ava-fallback';
+    el.textContent = String(ch.name || '？').charAt(0);
+    el.title = ch.name || '';
+    el.style.background = colorOf(ch.name || ch.key);
+    return el;
+  }
+
+  function avatarEl(ch) {
+    if (!ch.url) return fallbackAva(ch);
+    var img = document.createElement('img');
+    img.className = 'pjsdk-hist-ava';
+    img.src = ch.url;
+    img.alt = ch.name || '';
+    img.title = ch.name || '';
+    img.loading = 'lazy';
+    img.draggable = false;
+    img.addEventListener('error', function () {
+      if (img.parentNode) img.parentNode.replaceChild(fallbackAva(ch), img);
+    });
+    return img;
+  }
+
+  function avatarsEl(chars) {
+    var box = document.createElement('div');
+    box.className = 'pjsdk-hist-avas';
+    var list = chars || [];
+    var show = list;
+    var more = 0;
+    if (list.length > 3) { show = list.slice(0, 2); more = list.length - 2; }
+    show.forEach(function (ch) { box.appendChild(avatarEl(ch)); });
+    if (more > 0) {
+      var m = document.createElement('span');
+      m.className = 'pjsdk-hist-ava-more';
+      m.textContent = '+' + more;
+      m.title = list.slice(2).map(function (c) { return c.name; }).join('、');
+      box.appendChild(m);
+    }
+    return box;
+  }
+
+  /* ---------------- 解析一层楼 ---------------- */
+
+  function clean(s) { return String(s == null ? '' : s).trim(); }
+
+  /**
+   * 一条消息 -> 历史条目；不是「带 <game> 的 AI 楼层」返回 null。
+   * 预览文本由 PJSK_PARSER.parse 事件拼出来：meta / flag / 括号动作表情都被
+   * 解析器自己吃掉，只剩旁白和「角色：「台词」」——正好符合选择条要的干净文本。
+   */
+  function buildEntry(m) {
+    if (!m) return null;
+    if (m.role === 'user' || m.is_user === true) return null;
+    if (m.role && m.role !== 'assistant') return null;
+
+    var text = (m.message != null && m.message !== '') ? String(m.message) : String(m.mes || '');
+    if (!text || text.indexOf('<game>') < 0) return null;
+
+    var body = P.extractLastBlock ? P.extractLastBlock(text) : '';
+    if (!body || !body.trim()) return null;
+
+    var parsed = P.parse ? P.parse(body) : { events: [] };
+    var events = (parsed && parsed.events) || [];
+    var parts = [];
+    var chars = [];
+    var seen = {};
+
+    function addChar(name) {
+      var c = charOf(name);
+      if (!c || seen[c.key]) return;
+      seen[c.key] = 1;
+      chars.push(c);
+    }
+
+    events.forEach(function (ev) {
+      if (!ev || !ev.type) return;
+      if (ev.type === 'line') {
+        addChar(ev.speaker);
+        var t = clean(ev.text);
+        if (!t) return;
+        var who = clean(ev.speaker);
+        parts.push((who ? who + '：' : '') + '「' + t + '」');
+      } else if (ev.type === 'narration') {
+        var n = clean(ev.text);
+        if (n) parts.push(n);
+      } else if (ev.type === 'act') {
+        addChar(ev.speaker);
+      } else if (ev.type === 'meta' && ev.key === 'fulltext') {
+        var ft = clean(ev.value);
+        if (ft) parts.push(ft);
+      }
+    });
+
+    var id = Number(m.message_id);
+    if (!isFinite(id)) id = 0;
+    return {
+      id: id,
+      floor: id + 1,
+      text: text,
+      body: String(body).replace(/\r\n?/g, '\n'),
+      preview: parts.join('\n'),
+      chars: chars,
+    };
+  }
+
+  /* ---------------- DOM ---------------- */
+
+  function ensure() {
+    if (wrap) return wrap;
+    var stage = app && app.player && app.player.root.querySelector('.pjsk-stage');
+    if (!stage) return null;
+
+    wrap = document.createElement('div');
+    wrap.className = 'pjsdk-hist';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-label', '历史对话');
+    wrap.innerHTML =
+      '<div class="pjsdk-hist-bg"></div>'
+      + '<div class="pjsdk-hist-scrim"></div>'
+      + '<div class="pjsdk-hist-panel">'
+      +   '<div class="pjsdk-hist-head"><span class="a">历史</span><span class="b">对话</span></div>'
+      +   '<div class="pjsdk-hist-scroll">'
+      +     '<div class="pjsdk-hist-list"></div>'
+      +     '<button type="button" class="pjsdk-hist-more" hidden>加载更多</button>'
+      +   '</div>'
+      + '</div>'
+      + '<button type="button" class="pjsdk-hist-close" aria-label="关闭" title="关闭（Esc）"></button>'
+      + '<div class="pjsdk-hist-modal">'
+      +   '<div class="pjsdk-hist-modal-box">'
+      +     '<div class="pjsdk-hist-modal-head">'
+      +       '<div class="pjsdk-hist-modal-title"></div>'
+      +       '<button type="button" class="pjsdk-hist-modal-x">关闭</button>'
+      +     '</div>'
+      +     '<pre class="pjsdk-hist-modal-body"></pre>'
+      +   '</div>'
+      + '</div>';
+    wrap.addEventListener('click', function (e) { e.stopPropagation(); });
+
+    bgEl = wrap.querySelector('.pjsdk-hist-bg');
+    listEl = wrap.querySelector('.pjsdk-hist-list');
+    moreBtn = wrap.querySelector('.pjsdk-hist-more');
+    modalEl = wrap.querySelector('.pjsdk-hist-modal');
+    modalTitleEl = wrap.querySelector('.pjsdk-hist-modal-title');
+    modalBodyEl = wrap.querySelector('.pjsdk-hist-modal-body');
+
+    wrap.querySelector('.pjsdk-hist-close').addEventListener('click', function (e) {
+      e.stopPropagation();
+      close();
+    });
+    moreBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      loadMore();
+    });
+    wrap.querySelector('.pjsdk-hist-modal-x').addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeInfo();
+    });
+    modalEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (e.target === modalEl) closeInfo();
+    });
+
+    stage.appendChild(wrap);
+    return wrap;
+  }
+
+  function pickBg() {
+    var pool = (global.PJSK && global.PJSK.defaultBg) || [];
+    if (!bgEl) return;
+    if (!pool.length) { bgEl.style.backgroundImage = ''; return; }
+    var pick = lastBg;
+    for (var i = 0; i < 6 && pick === lastBg; i++) {
+      pick = pool[Math.floor(Math.random() * pool.length)];
+    }
+    lastBg = pick;
+    bgEl.style.backgroundImage = 'url("' + String(pick).replace(/"/g, '%22') + '")';
+  }
+
+  function rowEl(en) {
+    var row = document.createElement('div');
+    row.className = 'pjsdk-hist-row';
+    row.dataset.id = String(en.id);
+
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'pjsdk-hist-card';
+    card.setAttribute('aria-label', '播放第' + en.floor + '话');
+
+    var title = document.createElement('div');
+    title.className = 'pjsdk-hist-title';
+    title.textContent = '第' + en.floor + '话';
+    card.appendChild(title);
+
+    var desc = document.createElement('div');
+    desc.className = 'pjsdk-hist-desc';
+    desc.textContent = en.preview || '（这一楼没有可显示的台词）';
+    card.appendChild(desc);
+
+    if (en.chars && en.chars.length) card.appendChild(avatarsEl(en.chars));
+
+    card.addEventListener('click', function (e) {
+      e.stopPropagation();
+      choose(en);
+    });
+    row.appendChild(card);
+
+    var info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'pjsdk-hist-info';
+    info.textContent = 'i';
+    info.title = '查看完整文本';
+    info.setAttribute('aria-label', '查看第' + en.floor + '话完整文本');
+    info.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openInfo(en);
+    });
+    row.appendChild(info);
+    return row;
+  }
+
+  function displayed() {
+    var n = Math.min(shown, fetched.length);
+    return n > 0 ? fetched.slice(0, n) : [];
+  }
+
+  function hasMore() {
+    return fetched.length > shown || !exhausted;
+  }
+
+  function render() {
+    if (!listEl) return;
+    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+
+    var list = displayed();
+    if (!list.length) {
+      var d = document.createElement('div');
+      d.className = 'pjsdk-hist-empty';
+      if (loading) d.textContent = '正在读取历史对话…';
+      else if (lastError) {
+        d.textContent = lastError === 'notavern'
+          ? '不在酒馆里，读不到历史对话（本地预览时正常）'
+          : '读取历史对话失败：' + lastError;
+      } else {
+        d.textContent = '还没有可播放的历史对话';
+      }
+      listEl.appendChild(d);
+    } else {
+      list.forEach(function (en) { listEl.appendChild(rowEl(en)); });
+      if (!loading && lastError) {
+        var er = document.createElement('div');
+        er.className = 'pjsdk-hist-error';
+        er.textContent = lastError === 'notavern'
+          ? '读不到酒馆消息了（接口不可用）'
+          : '读取失败：' + lastError;
+        listEl.appendChild(er);
+      }
+      if (!loading && !lastError && exhausted && fetched.length <= shown) {
+        var end = document.createElement('div');
+        end.className = 'pjsdk-hist-end';
+        end.textContent = '已经到最早的一话了';
+        listEl.appendChild(end);
+      }
+    }
+
+    if (loading && fetched.length) {
+      moreBtn.hidden = false;
+      moreBtn.disabled = true;
+      moreBtn.textContent = '读取中…';
+    } else if (!loading && list.length && hasMore()) {
+      moreBtn.hidden = false;
+      moreBtn.disabled = false;
+      moreBtn.textContent = '加载更多';
+    } else {
+      moreBtn.hidden = true;
+      moreBtn.disabled = false;
+    }
+  }
+
+  /* ---------------- 读历史 ---------------- */
+
+  function getLastId() {
+    return Promise.resolve().then(function () {
+      var fn = thApi('getLastMessageId');
+      if (fn) return fn();
+      var cur = thApi('getCurrentMessageId');
+      if (cur) return cur();
+      return -1;
+    }).then(function (v) {
+      var n = Number(v);
+      return isFinite(n) && n >= 0 ? Math.floor(n) : -1;
+    });
+  }
+
+  async function loadUntil(target, myGen) {
+    if (loading) return;
+    loading = true;
+    lastError = '';
+    render();
+    try {
+      if (nextMax === null) {
+        lastId = await getLastId();
+        if (myGen !== gen) return;
+        if (lastId < 0) { exhausted = true; nextMax = -1; return; }
+        nextMax = lastId;
+      }
+      var fn = thApi('getChatMessages');
+      if (!fn) {
+        var e0 = new Error('noapi');
+        e0.noapi = true;
+        throw e0;
+      }
+      var guard = 0;
+      while (fetched.length < target && !exhausted && guard++ < 80) {
+        if (nextMax < 0) { exhausted = true; break; }
+        var start = Math.max(0, nextMax - CHUNK + 1);
+        var range = start + '-' + nextMax;
+        var arr;
+        try {
+          arr = await fn(range, { role: 'assistant' });
+        } catch (err0) {
+          if (err0 && err0.noapi) throw err0;
+          // 个别版本不认第二个参数：退回只传区间，再自己过滤
+          arr = await fn(range);
+        }
+        if (myGen !== gen) return;
+        arr = arr || [];
+        for (var i = arr.length - 1; i >= 0; i--) {
+          var en = buildEntry(arr[i]);
+          if (!en) continue;
+          var dup = false;
+          for (var k = 0; k < fetched.length; k++) {
+            if (fetched[k].id === en.id) { dup = true; break; }
+          }
+          if (!dup) fetched.push(en);
+        }
+        nextMax = start - 1;
+        if (start <= 0) exhausted = true;
+      }
+    } catch (e) {
+      if (myGen !== gen) return;
+      var msg = String((e && e.message) || e);
+      lastError = (e && e.noapi) || /noapi|timeout:getChatMessages|timeout:getLastMessageId/i.test(msg)
+        ? 'notavern' : msg;
+      if (!fetched.length) exhausted = true;
+    } finally {
+      if (myGen === gen) {
+        loading = false;
+        render();
+      }
+    }
+  }
+
+  function loadMore() {
+    if (loading || !openFlag || !hasMore()) return;
+    shown += PAGE;
+    if (fetched.length >= shown) { render(); return; }
+    void loadUntil(shown, gen);
+  }
+
+  /* ---------------- 完整文本弹层 ---------------- */
+
+  function openInfo(entry) {
+    if (!entry || !modalEl) return;
+    modalEntry = entry;
+    modalTitleEl.textContent = '第' + entry.floor + '话 · <game> 完整文本';
+    modalBodyEl.textContent = entry.body;
+    modalEl.classList.add('open');
+    modalBodyEl.scrollTop = 0;
+  }
+
+  function closeInfo() {
+    if (!modalEl) return;
+    modalEl.classList.remove('open');
+    modalEntry = null;
+  }
+
+  /* ---------------- 选择 / 回放 ---------------- */
+
+  function choose(entry) {
+    if (!entry) return;
+    var latestId = fetched.length ? fetched[0].id : -1;
+    close();
+    if (!app || typeof global.PJSK_APP.play !== 'function') return;
+    // 非最新一话属于「看历史」：回放时即使有选项也不写回当前楼层
+    app.playingHistory = entry.id !== latestId;
+    try {
+      Promise.resolve(global.PJSK_APP.play(entry.text, '历史')).catch(function (e) {
+        console.error('[pjsk-history] 播放失败', e);
+      });
+    } catch (e) {
+      console.error('[pjsk-history] 播放失败', e);
+    }
+  }
+
+  /* ---------------- 开 / 关 ---------------- */
+
+  function open() {
+    if (openFlag) return;
+    if (!app || !app.player) return;
+    if (!ensure()) return;
+
+    openFlag = true;
+    gen++;
+    loading = false;
+    fetched = [];
+    shown = PAGE;
+    lastId = -1;
+    nextMax = null;
+    exhausted = false;
+    lastError = '';
+    closeInfo();
+    wrap.classList.add('open');
+    pickBg();
+
+    // 打开面板就暂停自动播放，免得一边翻历史一边剧情往后跑
+    try { if (app.player.auto) app.player.setAuto(false); } catch (e) { /* ignore */ }
+
+    render();
+    void loadUntil(PAGE, gen);
+  }
+
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    gen++;
+    loading = false;
+    closeInfo();
+    if (wrap) {
+      wrap.classList.remove('open');
+      var active = document.activeElement;
+      if (active && wrap.contains(active) && active.blur) active.blur();
+    }
+  }
+
+  global.PJSK_HISTORY_UI = {
+    open: open,
+    close: close,
+    isOpen: function () { return openFlag; },
+    escape: function () {
+      if (!openFlag) return false;
+      if (modalEl && modalEl.classList.contains('open')) {
+        closeInfo();
+        return true;
+      }
+      close();
+      return true;
+    },
+    debug: function () {
+      return {
+        open: openFlag,
+        loading: loading,
+        count: displayed().length,
+        total: fetched.length,
+        shown: shown,
+        exhausted: exhausted,
+        error: lastError,
+        lastId: lastId,
+        nextMax: nextMax,
+        modal: !!(modalEl && modalEl.classList.contains('open')),
+        modalEntry: modalEntry ? modalEntry.floor : 0,
+        floors: displayed().map(function (e) {
+          return { id: e.id, floor: e.floor, chars: e.chars.length,
+            preview: e.preview.slice(0, 80) };
+        }),
+      };
+    },
+    entries: function () { return displayed(); },
   };
 })(window);
 

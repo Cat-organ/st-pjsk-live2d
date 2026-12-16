@@ -48,7 +48,10 @@ import 'https://st-pjsk-live2d.pages.dev/tavern/fullscreen.mjs';
 1. 隐藏 `#chat` / 输入区 / 顶栏，全屏挂起应用页
 2. 聊天里还没有任何 `<game>` → 播开场白（起名、选组合、出发）
 3. 开场白发出提示词 → 酒馆生成 → 新楼层的 `<game>` 自动推给应用页接续播放
-4. 「说话」和「返回聊天」在播放器右上角的菜单（三个点）里，不在画面外面
+4. 「说话」和「返回聊天」在播放器右上角的菜单（三个点）里，不在画面外面；
+   同菜单的「播放历史」会列出历史楼层里带 `<game>` 的 AI 对话（默认最新 8 条，
+   底部可加载更多）：预览只有旁白和台词，右侧是该层出场角色头像，`i` 看完整原文，
+   点卡片回放那一话（旧楼层回放不动当前聊天记录）
 5. 手机上：竖持打开时会尽量切到系统全屏并锁横屏（Android 的 Chrome/Edge 可以，
    这样软键盘也横过来）；iOS 拿不到方向锁，会退回原来的 CSS 伪横屏，
    「说话」则变成整屏竖版输入层，和键盘同向，不会横竖打架
@@ -95,8 +98,9 @@ postMessage 协议（改代码时对照）：
 页面只在带 `?host=1` 时进外部模式；不带就是普通网页，行为和老版一致。
 
 应用页是跨域 iframe，拿不到酒馆注入的 `TavernHelper`；所以好感变量、剧情条目、
-学年人设开关都走 `api` / `api-result` 这组消息，由同源的 `fullscreen.mjs` 代调
-`getChatMessages` / `getVariables` / `getWorldbook` / `replaceWorldbook` 等接口。
+学年人设开关、播放历史（`getChatMessages` + `getLastMessageId`）都走 `api` / `api-result`
+这组消息，由同源的 `fullscreen.mjs` 代调 `getChatMessages` / `getVariables` /
+`getWorldbook` / `replaceWorldbook` 等接口。
 页面这边在 `window.TavernHelper` 上挂了同名影子对象（只在 `?host=1` 且没有真接口时），
 `thApi()` 和 `story.core.js` 的 `IN_TAVERN` 判断不用改。
 
