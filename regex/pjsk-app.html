@@ -255,6 +255,80 @@
       pointer-events: none;
     }
 
+    /* ── 「等待回复」提示：宿主模式下用「说话」发出消息后，亮在菜单按钮左边 ── */
+    .pjsdk-wait {
+      position: absolute;
+      right: 84.67px;
+      top: 22.67px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 15px 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .24);
+      background: rgba(68, 68, 102, .84);
+      color: #fff;
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(8px);
+      transition: opacity .18s ease, transform .18s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+    }
+
+    .pjsdk-wait.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .pjsk-stage.ui-hidden .pjsdk-wait {
+      visibility: hidden;
+    }
+
+    .pjsdk-wait-spin {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, .26);
+      border-top-color: #ff77aa;
+      animation: pjsdk-wait-spin .8s linear infinite;
+    }
+
+    .pjsdk-wait-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: -2px;
+    }
+
+    .pjsdk-wait-dots i {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: .25;
+      animation: pjsdk-wait-dot 1.2s ease-in-out infinite;
+    }
+
+    .pjsdk-wait-dots i:nth-child(2) { animation-delay: .18s; }
+    .pjsdk-wait-dots i:nth-child(3) { animation-delay: .36s; }
+
+    @keyframes pjsdk-wait-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pjsdk-wait-dot {
+      0%, 80%, 100% { opacity: .25; }
+      40% { opacity: 1; }
+    }
+
     /* ── 全屏按钮：挂在菜单圆钮正下方（同款 64×64 圆底），z 比面板低一层 ──
        图标走 mask，跟菜单的三点同一套做法：颜色由 background 决定，
        白色圆底上才能看清，hover 也能跟着变深。 */
@@ -531,12 +605,12 @@
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill-rule='evenodd' d='M16 1C7.7 1 1 7.6 1 15.8 1 27 16 39 16 39s15-12 15-23.2C31 7.6 24.3 1 16 1zm0 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     }
 
-    /* 剧情：一本摊开的书（两页中间留缝） */
+    /* 剧情：一本摊开的书（整体相连，中间是书脊折痕 + 页内文字线，不再是两半） */
     .pjsdk-menu-ic.story {
       width: 24px;
       height: 22px;
-      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 5.1C15.1 3.2 18.8 2.7 22 3.5v14.1c-3.2-.8-6.9-.3-10 1.6-3.1-1.9-6.8-2.4-10-1.6V3.5c3.2-.8 6.9-.3 10 1.6zM4.1 7.2c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm0 3.3c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm10.1-2.4c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9zm0 3.3c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 5.1C15.1 3.2 18.8 2.7 22 3.5v14.1c-3.2-.8-6.9-.3-10 1.6-3.1-1.9-6.8-2.4-10-1.6V3.5c3.2-.8 6.9-.3 10 1.6zM4.1 7.2c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm0 3.3c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm10.1-2.4c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9zm0 3.3c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     }
 
     /* 播放历史：带回转箭头的时钟 */
@@ -3146,7 +3220,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-17 01:33 (合并版)'
+    buildStamp: '2026-12-18 19:29 (合并版)'
   };
 </script>
   <style>
@@ -8710,6 +8784,14 @@
   var menuPanel = null;
   var menuBackdrop = null;
   var logEl = null;
+  var waitEl = null;       // 「等待回复」提示（宿主模式发完消息后亮在菜单左侧）
+  var waitOn = false;
+
+  /** 亮/收「等待回复」。host 会在发消息和收到回复时推 pending 消息。 */
+  function setWait(on) {
+    waitOn = !!on;
+    if (waitEl) waitEl.classList.toggle('on', waitOn);
+  }
 
   /* ---------------- 播放速度 ----------------
    * 打字机（60ms/字）、翻页停顿、淡入淡出全都挂在播放器同一个 Clock 上：
@@ -8755,6 +8837,42 @@
 
   function closeLog() {
     if (logEl) logEl.classList.remove('open');
+  }
+
+  /* ---------------- 面板盖住舞台时的字幕横幅 ----------------
+   * 手动模式下时间/地点横幅（Telop）会一直等点击才淡出；而面板（好感 / 记录 /
+   * 地图 / 剧情 / 历史 …）打开后点击落不到舞台上，横幅就一直挂在那里（好感页
+   * 只盖住右半边，左边还会露出半条）。这里定时看一眼：有面板开着、横幅正显示、
+   * 播放器确实在等点击，就替玩家把它点掉（inner.advance 只结束等待，不会跳过台词）。
+   */
+  var telopGuard = 0;
+
+  function anyPanelOpen() {
+    if (affEl && affEl.classList.contains('open')) return true;
+    if (logEl && logEl.classList.contains('open')) return true;
+    if (moreEl && moreEl.classList.contains('open')) return true;
+    if (skipEl && skipEl.classList.contains('open')) return true;
+    if (mapEl && mapEl.classList.contains('open')) return true;
+    if (storyUI && storyUI() && storyUI().isOpen && storyUI().isOpen()) return true;
+    if (historyUI && historyUI() && historyUI().isOpen && historyUI().isOpen()) return true;
+    return false;
+  }
+
+  function releaseBlockedTelop() {
+    if (!anyPanelOpen()) return;
+    var p = app.player;
+    var stage = p && p.root && p.root.querySelector('.pjsk-stage');
+    if (!stage) return;
+    var tel = stage.querySelector('.pjsk-fx-telop');
+    if (!tel || tel.classList.contains('hidden')) return;
+    var inner = p.session && p.session.player;
+    if (!inner || !inner.pendingAdvance) return;
+    if (typeof inner.advance === 'function') inner.advance();
+  }
+
+  function startTelopGuard() {
+    if (telopGuard) return;
+    telopGuard = setInterval(releaseBlockedTelop, 160);
   }
 
   /* ---------------- 全屏 ----------------
@@ -10074,6 +10192,7 @@
     // 先 display:block 再画：纸上的字要量高度（竖排组合名要缩到放得下）
     affEl.classList.add('open');
     renderAff();
+    releaseBlockedTelop();   // 开面板前横幅正等着点击：别让它卡在纸后面
     // 下一帧再加 .in：display:none → block 的同一帧加过渡类，动画不会触发
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(function () {
@@ -10981,6 +11100,16 @@
     player.root.style.setProperty('--pjsdk-circle', 'url("' + ASSET + 'ui/button_circle_h80.png")');
     player.root.style.setProperty('--pjsdk-dots', 'url("' + ASSET + 'ui/icon_menu_story.png")');
 
+    if (HOST.on) {
+      waitEl = document.createElement('div');
+      waitEl.className = 'pjsdk-wait';
+      waitEl.setAttribute('role', 'status');
+      waitEl.setAttribute('aria-live', 'polite');
+      waitEl.innerHTML = '<span class="pjsdk-wait-spin"></span>'
+        + '<span class="pjsdk-wait-txt">等待回复</span>'
+        + '<span class="pjsdk-wait-dots"><i></i><i></i><i></i></span>';
+    }
+
     menuBackdrop = document.createElement('div');
     menuBackdrop.className = 'pjsdk-menu-backdrop';
     menuBackdrop.addEventListener('click', function (e) {
@@ -11130,6 +11259,7 @@
     stage.appendChild(menuBtn);
     stage.appendChild(fullBtn);
     stage.appendChild(menuPanel);
+    if (waitEl) stage.appendChild(waitEl);
 
     // 面板高度＝内容的自然高度（进 DOM 之后才量得出来；开合动画要用）
     var inner = menuPanel.querySelector('.pjsdk-menu-inner');
@@ -11605,6 +11735,7 @@
     mountAutoButton(app.player);
     mountMenu(app.player);
     mountMouth(app.player);
+    startTelopGuard();
     applySpeed(initialSpeed());
     // 方便调试 / 测试：PJSK_APP.setAuto(true)
     app.setAuto = function (on) { if (app.player) app.player.setAuto(!!on); };
@@ -11624,6 +11755,8 @@
     // 好感：面板开关 + 数据（测试 / 世界书调试可以直接塞一份）
     app.openAff = openAff;
     app.closeAff = closeAff;
+    app.setWaiting = setWait;            // 测试 / 调试：手动开关「等待回复」
+    app.isWaiting = function () { return waitOn; };
     app.profileUrl = profileUrl;         // 播放历史头像复用同一套地址规则
     app.affUnits = AFF_UNITS;
     Object.defineProperty(app, 'affection', { get: function () { return affData; } });
@@ -11725,8 +11858,9 @@
       HOST.post({ type: 'queued', id: d.id || null });
       return;
     }
+    setWait(false);   // 新剧本到了：等待回复的提示收掉
     // 开场白的名字框 / 选项 / 世界面板可能正开着：新剧本进来先把它们收掉，
-    // 不然面板会盖在刚开演的画面上，点一下还会把剧本推回开场白
+    // 不然面板会盖在刚开演的画面，点一下还会把剧本推回开场白
     try {
       if (global.PJSK_INTRO && global.PJSK_INTRO.abort) global.PJSK_INTRO.abort();
     } catch (e) { /* 开场版才有这一段，播放器版没有 */ }
@@ -11789,6 +11923,8 @@
           de.style.setProperty('--pjsdk-fit-h', d.h + 'px');
           de.classList.add('pjsdk-fit');   // 只有这时才让下面那套 contain 样式生效
         }
+      } else if (d.type === 'pending') {
+        setWait(!!d.on);
       } else if (d.type === 'state') {
         HOST.post({
           type: 'state', booted: booted, progress: app.progressIndex,

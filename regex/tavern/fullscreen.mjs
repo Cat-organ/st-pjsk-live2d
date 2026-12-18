@@ -53,6 +53,7 @@
     curId: -1,          // 当前剧本在哪一层
     wantIntro: false,
     sending: false,
+    pending: false,     // 已发出消息，等 AI 回复（应用页据此显示「等待回复」）
     speakOpen: false,
   };
 
@@ -89,6 +90,22 @@
     for (var k in msg) body[k] = msg[k];
     S.frame.contentWindow.postMessage(body, '*');
     return true;
+  }
+
+  /** 发出去了 -> 收到回复之间，通知应用页把「等待回复」提示亮着 */
+  var pendingTimer = 0;
+  function setPending(on) {
+    on = !!on;
+    if (S.pending === on) return;
+    S.pending = on;
+    clearTimeout(pendingTimer);
+    if (on) {
+      // 生成事件万一没来（接口挂死 / 扩展异常），最多挂 5 分钟就自己收掉
+      pendingTimer = setTimeout(function () {
+        if (S.pending) setPending(false);
+      }, 300000);
+    }
+    post({ type: 'pending', on: on });
   }
 
   /* ---------------- 酒馆接口桥 ----------------
@@ -267,13 +284,18 @@
 
   /** 同层里楼层不再自己长出来，发送 = 建用户楼层 + 触发生成 */
   function sendToTavern(text) {
-    if (S.sending) return false;
+    if (S.sending) {
+      if (S.pending) toast('上一条还在等回复…', 1800);
+      return false;
+    }
     S.sending = true;
+    setPending(true);
     Promise.resolve()
       .then(function () { return createChatMessages([{ role: 'user', message: text }]); })
       .then(function () { return triggerSlash('/trigger'); })
       .catch(function (e) {
         console.error('[pjsk-fs] 发送失败', e);
+        setPending(false);
         toast('发送失败：' + ((e && e.message) || e));
       })
       .then(function () { S.sending = false; });
@@ -576,6 +598,7 @@
     var last = lastGameMes();
     var wantId = last ? Number(last.id) : -1;
     if (wantId !== S.curId) playCurrent();
+    post({ type: 'pending', on: !!S.pending });
   }
 
   /**
@@ -694,6 +717,7 @@
       clearTimeout(fbTimer);
       hideBar();
       playCurrent();
+      post({ type: 'pending', on: !!S.pending });
     } else if (d.type === 'ui') {
       handleUi(d.action);
     } else if (d.type === 'loaded') {
@@ -741,14 +765,38 @@
 
   /* ---------------- 新楼层 = 新剧本 ---------------- */
 
+  /** 这条楼层是不是 AI 回复（玩家自己发的那条不算「回复到了」） */
+  function isAiReply(id) {
+    try {
+      var chat = SillyTavern.getContext().chat || [];
+      var m = chat[Number(id)];
+      if (m) return !m.is_user;
+    } catch (e) { /* 读不到就按 AI 回复算 */ }
+    return true;
+  }
+
   eventOn(tavern_events.MESSAGE_RECEIVED, function (id) {
+    var wasPending = S.pending;
+    var ai = isAiReply(id);
+    if (ai) setPending(false);   // 回复到了：等待提示立刻收掉（界面关着也要收）
     if (!S.visible) return;
     var t = mesText(id);
-    if (!/<game>/i.test(t)) return;
+    if (!/<game>/i.test(t)) {
+      if (wasPending && ai) toast('回复到了，但这一层没有 <game> 剧本', 4200);
+      return;
+    }
     S.curId = Number(id);
     S.wantIntro = false;
     post({ type: 'script', id: 'mes-' + id, text: t });
   });
+
+  // 生成被停掉 / 异常结束（没走到 MESSAGE_RECEIVED）：别让提示一直挂着
+  if (tavern_events.GENERATION_STOPPED) {
+    eventOn(tavern_events.GENERATION_STOPPED, function () { setPending(false); });
+  }
+  if (tavern_events.GENERATION_ENDED) {
+    eventOn(tavern_events.GENERATION_ENDED, function () { setPending(false); });
+  }
 
   /* ---------------- 生命周期 ---------------- */
 
@@ -758,6 +806,7 @@
 
   // 酒馆换卡时会重渲染聊天区；顺手把被隐藏的节点还回去
   eventOn(tavern_events.CHAT_CHANGED, function () {
+    setPending(false);
     if (!S.visible) return;
     DOC.body.classList.add('pjsk-fs-on');
   });
