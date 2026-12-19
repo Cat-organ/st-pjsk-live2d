@@ -44,7 +44,8 @@ SillyTavern「PJSK 剧情」前端的**页面 + 入口脚本**仓库（素材在
 import 'https://st-pjsk-live2d.pages.dev/tavern/fullscreen.mjs';
 ```
 
-装好后页面右下角会出现「打开剧情界面」。点它：
+装好后页面右下角会出现「打开剧情界面」入口按钮（沿用 `loading.html` 的 MIKU 头像：
+薄荷色头发填满 + 眨眼 + 轻微浮沉，浅蓝→浅粉渐变胶囊 + 副标题 `PJSK STORY`）。点它：
 
 1. 隐藏 `#chat` / 输入区 / 顶栏，全屏挂起应用页
 2. 聊天里还没有任何 `<game>` → 播开场白（起名、选组合、出发）
