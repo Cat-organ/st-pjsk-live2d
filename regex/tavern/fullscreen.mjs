@@ -56,6 +56,7 @@
     pending: false,     // 已发出消息，等 AI 回复（应用页据此显示「等待回复」）
     speakOpen: false,
     trad: false,        // 应用页开了「切换繁体」：宿主自己的按钮 / 输入层也跟着转
+    entry: null,        // 入口按钮的位置 / 折叠状态 { x, y, collapsed }
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -100,6 +101,7 @@
       if (lab) lab.textContent = T('打开剧情界面');
       else b.textContent = T('打开剧情界面');
       b.setAttribute('aria-label', T('打开剧情界面'));
+      b.title = T('打开剧情界面（按住可拖动）');
     }
     var spk = $('#pjsk-speak-btn');
     if (spk) spk.textContent = T('对话');
@@ -243,7 +245,7 @@
     var css = [
       /* 入口按钮：沿用 loading.html 的 MIKU 头像（头发填满薄荷色 + 眨眼 + 浮沉），
          配色同等待卡（蓝→粉渐变 + 半透明白 + ink 字）。 */
-      '#pjsk-entry{position:fixed;right:14px;bottom:14px;z-index:2147482000;',
+      '#pjsk-entry{position:fixed;left:0;top:0;z-index:2147482000;',
       'display:flex;align-items:center;gap:11px;padding:7px 18px 7px 7px;margin:0;',
       'border-radius:22px;border:1px solid rgba(255,255,255,.78);',
       'background:linear-gradient(135deg,rgba(222,250,255,.96) 0%,rgba(236,235,248,.96) 52%,rgba(255,216,234,.96) 100%);',
@@ -251,9 +253,14 @@
       'letter-spacing:.03em;cursor:pointer;user-select:none;box-sizing:border-box;',
       'box-shadow:0 10px 26px rgba(120,100,170,.24),0 2px 6px rgba(120,100,170,.12),inset 0 1px 0 rgba(255,255,255,.85);',
       'backdrop-filter:blur(8px) saturate(1.05);-webkit-backdrop-filter:blur(8px) saturate(1.05);',
-      'transition:transform .18s cubic-bezier(.22,.9,.28,1),box-shadow .18s ease}',
-      '#pjsk-entry:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(120,100,170,.3),0 3px 8px rgba(120,100,170,.15),inset 0 1px 0 rgba(255,255,255,.9)}',
-      '#pjsk-entry:active{transform:translateY(0) scale(.975)}',
+      'touch-action:none;transition:transform .18s cubic-bezier(.22,.9,.28,1),box-shadow .18s ease}',
+      /* 酒馆主题普遍偏暗：盖一层很淡的暗紫滤镜把整体明度压低一点，不刺眼 */
+      '#pjsk-entry::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;',
+      'background:linear-gradient(180deg,rgba(30,26,54,.10) 0%,rgba(30,26,54,.20) 100%);z-index:4;',
+      'transition:opacity .16s ease}',
+      '#pjsk-entry:hover{box-shadow:0 14px 30px rgba(120,100,170,.32),0 3px 8px rgba(120,100,170,.16),inset 0 1px 0 rgba(255,255,255,.9)}',
+      '#pjsk-entry:hover::after{opacity:.72}',
+      '#pjsk-entry:active{opacity:.94}',
       '#pjsk-entry:focus-visible{outline:2px solid #77b6ff;outline-offset:3px}',
       '#pjsk-entry .pjsk-entry-ava{position:relative;flex:0 0 auto;width:62px;height:62px;border-radius:18px;',
       'overflow:hidden;display:flex;align-items:center;justify-content:center;',
@@ -275,10 +282,17 @@
       'animation:pjsk-entry-dot 1.5s ease-in-out infinite}',
       '#pjsk-entry .pjsk-entry-sub i:nth-child(2){animation-delay:.16s}',
       '#pjsk-entry .pjsk-entry-sub i:nth-child(3){animation-delay:.32s;margin-right:3px}',
+      /* 拖到屏幕边缘后折叠成只剩 Miku 头像的 64×64 小方块；再拖回中间会展开 */
+      '#pjsk-entry.collapsed{padding:0;gap:0;width:64px;height:64px;justify-content:center;border-radius:20px}',
+      '#pjsk-entry.collapsed .pjsk-entry-txt{display:none}',
+      '#pjsk-entry.collapsed .pjsk-entry-ava{width:52px;height:52px;border-radius:16px}',
+      '#pjsk-entry.collapsed .pjsk-miku{width:45px}',
+      '#pjsk-entry.dragging{cursor:grabbing;transition:none;opacity:.94;',
+      'box-shadow:0 18px 38px rgba(60,50,100,.36),0 4px 10px rgba(60,50,100,.2)}',
       '@keyframes pjsk-entry-bob{0%,100%{transform:translateY(1px)}50%{transform:translateY(-2px)}}',
       '@keyframes pjsk-entry-blink{0%,36%{transform:scaleY(1)}37.4%{transform:scaleY(.25)}38.8%{transform:scaleY(1)}66%,67.6%{transform:scaleY(1)}69%{transform:scaleY(.25)}70.4%{transform:scaleY(1)}71.8%{transform:scaleY(.25)}73.2%,100%{transform:scaleY(1)}}',
       '@keyframes pjsk-entry-dot{0%,70%,100%{transform:scale(.72);opacity:.35}18%{transform:scale(1);opacity:1}}',
-      '@media (max-width:540px){#pjsk-entry{right:10px;bottom:10px;padding:5px 13px 5px 5px;gap:8px;border-radius:18px}',
+      '@media (max-width:540px){#pjsk-entry:not(.collapsed){padding:5px 13px 5px 5px;gap:8px;border-radius:18px}',
       '#pjsk-entry .pjsk-entry-ava{width:52px;height:52px;border-radius:15px}',
       '#pjsk-entry .pjsk-miku{width:45px}',
       '#pjsk-entry .pjsk-entry-label{font-size:13.5px}',
@@ -372,6 +386,168 @@
 </g>
 </svg>`;
 
+  /* ---------------- 入口按钮：位置 / 拖动 / 贴边折叠 ----------------
+   * 位置记在 localStorage（pjsk.entry.pos: { x, y, collapsed }），x/y 是**展开态**
+   * 左上角。松手时离任意一边 <= ENTRY_EDGE 就折叠成头像小方块并吸边；
+   * 折叠时按靠的是哪条边把头像对齐到原来的角（右侧 / 底部贴齐，左侧 / 顶部直贴）。
+   * 再把它拖回中间就展开回胶囊。拖动阈值 5px：没超阈值仍算点击打开。
+   */
+  var ENTRY_KEY = 'pjsk.entry.pos';
+  var ENTRY_EDGE = 16;
+  var ENTRY_MARGIN = 8;
+  var entryDrag = null;
+  var swallowEntryClick = false;
+
+  function clampNum(v, lo, hi) {
+    if (hi < lo) hi = lo;
+    return Math.min(Math.max(v, lo), hi);
+  }
+
+  /** 展开态宽高：折叠时临时摘掉 collapsed 量一下再戴回去（同步执行，不会闪） */
+  function entryExpandedSize(b) {
+    var r;
+    if (!b.classList.contains('collapsed')) {
+      r = b.getBoundingClientRect();
+      return { w: r.width || 200, h: r.height || 78 };
+    }
+    b.classList.remove('collapsed');
+    r = b.getBoundingClientRect();
+    b.classList.add('collapsed');
+    return { w: r.width || 200, h: r.height || 78 };
+  }
+
+  function entryViewport() {
+    var hs = hostSize();
+    return { w: Math.max(0, hs.w || 0), h: Math.max(0, hs.h || 0) };
+  }
+
+  function loadEntry(ex, vp) {
+    var def = {
+      x: Math.max(0, vp.w - ex.w - 14),
+      y: Math.max(0, vp.h - ex.h - 14),
+      collapsed: false,
+    };
+    try {
+      var raw = localStorage.getItem(ENTRY_KEY);
+      if (!raw) return def;
+      var o = JSON.parse(raw);
+      if (!o || typeof o.x !== 'number' || typeof o.y !== 'number'
+        || !isFinite(o.x) || !isFinite(o.y)) return def;
+      return { x: o.x, y: o.y, collapsed: !!o.collapsed };
+    } catch (e) { return def; }
+  }
+
+  function saveEntry() {
+    if (!S.entry) return;
+    try { localStorage.setItem(ENTRY_KEY, JSON.stringify(S.entry)); } catch (e) { /* ignore */ }
+  }
+
+  function layoutEntry() {
+    var b = S.btn, E = S.entry;
+    if (!b || !E) return;
+    var vp = entryViewport();
+    var ex = entryExpandedSize(b);
+    var maxX = Math.max(0, vp.w - ex.w);
+    var maxY = Math.max(0, vp.h - ex.h);
+    E.x = clampNum(E.x, 0, maxX);
+    E.y = clampNum(E.y, 0, maxY);
+    b.classList.toggle('collapsed', !!E.collapsed);
+    if (E.collapsed) {
+      var cw = b.offsetWidth || 64;
+      var ch = b.offsetHeight || 64;
+      var dockR = E.x >= maxX - ENTRY_EDGE;
+      var dockB = E.y >= maxY - ENTRY_EDGE;
+      b.style.left = Math.round(E.x + (dockR ? ex.w - cw : 0)) + 'px';
+      b.style.top = Math.round(E.y + (dockB ? ex.h - ch : 0)) + 'px';
+    } else {
+      b.style.left = Math.round(E.x) + 'px';
+      b.style.top = Math.round(E.y) + 'px';
+    }
+  }
+
+  function onEntryDown(e) {
+    if (e.button != null && e.button !== 0) return;
+    var b = S.btn;
+    if (!b || !S.entry) return;
+    var r = b.getBoundingClientRect();
+    entryDrag = {
+      id: e.pointerId,
+      ox: e.clientX - r.left,
+      oy: e.clientY - r.top,
+      sx: e.clientX,
+      sy: e.clientY,
+      started: false,
+      wasCollapsed: b.classList.contains('collapsed'),
+      w: r.width,
+      h: r.height,
+    };
+    try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    DOC.addEventListener('pointermove', onEntryMove, true);
+    DOC.addEventListener('pointerup', onEntryUp, true);
+    DOC.addEventListener('pointercancel', onEntryUp, true);
+  }
+
+  function onEntryMove(e) {
+    var d = entryDrag;
+    if (!d || (d.id != null && e.pointerId !== d.id)) return;
+    var b = S.btn;
+    if (!b) return;
+    if (!d.started) {
+      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return;
+      d.started = true;
+      b.classList.add('dragging');
+    }
+    if (e.cancelable) e.preventDefault();
+    var vp = entryViewport();
+    b.style.left = Math.round(clampNum(e.clientX - d.ox, 0, vp.w - d.w)) + 'px';
+    b.style.top = Math.round(clampNum(e.clientY - d.oy, 0, vp.h - d.h)) + 'px';
+  }
+
+  function onEntryUp(e) {
+    var d = entryDrag;
+    if (!d || (d.id != null && e.pointerId !== d.id)) return;
+    entryDrag = null;
+    DOC.removeEventListener('pointermove', onEntryMove, true);
+    DOC.removeEventListener('pointerup', onEntryUp, true);
+    DOC.removeEventListener('pointercancel', onEntryUp, true);
+    var b = S.btn, E = S.entry;
+    if (!b || !E) return;
+    try { b.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    if (!d.started) { b.classList.remove('dragging'); return; }
+    swallowEntryClick = true;
+    setTimeout(function () { swallowEntryClick = false; }, 500);
+
+    var vp = entryViewport();
+    var ex = entryExpandedSize(b);
+    var r = b.getBoundingClientRect();
+    var nearL = r.left <= ENTRY_EDGE;
+    var nearR = r.right >= vp.w - ENTRY_EDGE;
+    var nearT = r.top <= ENTRY_EDGE;
+    var nearB = r.bottom >= vp.h - ENTRY_EDGE;
+    if (nearL || nearR || nearT || nearB) {
+      E.collapsed = true;
+      if (nearL && !nearR) E.x = ENTRY_MARGIN;
+      else if (nearR && !nearL) E.x = vp.w - ex.w - ENTRY_MARGIN;
+      else E.x = r.left;
+      if (nearT && !nearB) E.y = ENTRY_MARGIN;
+      else if (nearB && !nearT) E.y = vp.h - ex.h - ENTRY_MARGIN;
+      else E.y = r.top;
+    } else {
+      E.collapsed = false;
+      if (d.wasCollapsed) {
+        // 从折叠头像拖回中间：以松手时的中心为圆心展开
+        E.x = r.left + r.width / 2 - ex.w / 2;
+        E.y = r.top + r.height / 2 - ex.h / 2;
+      } else {
+        E.x = r.left;
+        E.y = r.top;
+      }
+    }
+    layoutEntry();
+    saveEntry();
+    b.classList.remove('dragging');
+  }
+
   function mountButton() {
     if (S.btn || $('#pjsk-entry')) return;
     var b = el('div');
@@ -385,14 +561,29 @@
       +   '<span class="pjsk-entry-sub" aria-hidden="true"><i></i><i></i><i></i><span>PJSK STORY</span></span>'
       + '</span>';
     b.setAttribute('aria-label', T('打开剧情界面'));
+    b.title = T('打开剧情界面（按住可拖动）');
     var lab = b.querySelector('#pjsk-entry-label');
     if (lab) lab.textContent = T('打开剧情界面');
-    b.addEventListener('click', open);
+    b.addEventListener('click', function (e) {
+      if (swallowEntryClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        swallowEntryClick = false;
+        return;
+      }
+      open();
+    });
     b.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
     });
+    b.addEventListener('pointerdown', onEntryDown);
     DOC.body.appendChild(b);
     S.btn = b;
+    S.entry = loadEntry(entryExpandedSize(b), entryViewport());
+    layoutEntry();
+    try {
+      PARENT.addEventListener('resize', function () { if (S.entry && S.btn) layoutEntry(); });
+    } catch (e) { /* ignore */ }
   }
 
   /* ---------------- 楼层读写 ---------------- */
@@ -772,7 +963,7 @@
     S.visible = false;
     DOC.body.classList.remove('pjsk-fs-on');
     restoreForeignLayers();
-    if (S.btn) S.btn.style.display = '';
+    if (S.btn) { S.btn.style.display = ''; layoutEntry(); }
     if (S.speakOpen) toggleSpeak();
     hideBar();
     releaseImmersive();   // 回聊天页时把全屏 / 方向锁还回去，别让聊天界面横着
