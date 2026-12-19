@@ -19,6 +19,7 @@
       width: 100%;
     }
 
+
     /* ── 手机竖屏：整个舞台顺时针转 90°，按横屏铺满 ────────────────────
        触发条件在 boot.js 里判（看的是设备屏幕：屏宽 < 540 且竖屏），
        这里只管摆位：#stage 做成「屏高 × 屏宽」，顺时针转 90° 之后它跑到
@@ -254,68 +255,78 @@
       pointer-events: none;
     }
 
-    /* ── 全屏按钮：挂在菜单圆钮正下方（同款 64×64 圆底），z 比面板低一层 ──
-       图标走 mask，跟菜单的三点同一套做法：颜色由 background 决定，
-       白色圆底上才能看清，hover 也能跟着变深。 */
-    .pjsdk-full {
+    /* ── 「等待回复」提示：宿主模式下用「说话」发出消息后，亮在菜单按钮左边 ── */
+    .pjsdk-wait {
       position: absolute;
-      right: 10.67px;
-      top: 82.67px;
-      width: 64px;
-      height: 64px;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      background: var(--pjsdk-circle) center / 100% 100% no-repeat;
-      cursor: pointer;
-      pointer-events: auto;
+      right: 84.67px;
+      top: 22.67px;
       z-index: 6;
-      appearance: none;
-      -webkit-appearance: none;
-      -webkit-tap-highlight-color: transparent;
-      transition: transform .12s ease, opacity .12s ease;
-    }
-
-    .pjsdk-full::after {
-      content: "";
-      position: absolute;
-      left: 18px;
-      top: 18px;
-      width: 28px;
-      height: 28px;
-      background: rgb(68, 68, 102);
-      -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNOSA0SDUuNUExLjUgMS41IDAgMCAwIDQgNS41VjlNMTUgNGgzLjVBMS41IDEuNSAwIDAgMSAyMCA1LjVWOU0yMCAxNXYzLjVhMS41IDEuNSAwIDAgMS0xLjUgMS41SDE1TTkgMjBINS41QTEuNSAxLjUgMCAwIDEgNCAxOC41VjE1Jy8+PC9zdmc+") center / 100% 100% no-repeat;
-      mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNOSA0SDUuNUExLjUgMS41IDAgMCAwIDQgNS41VjlNMTUgNGgzLjVBMS41IDEuNSAwIDAgMSAyMCA1LjVWOU0yMCAxNXYzLjVhMS41IDEuNSAwIDAgMS0xLjUgMS41SDE1TTkgMjBINS41QTEuNSAxLjUgMCAwIDEgNCAxOC41VjE1Jy8+PC9zdmc+") center / 100% 100% no-repeat;
-      transition: background .12s ease;
-    }
-
-    /* 已全屏：换成「收回来」的四角 */
-    .pjsdk-full.on::after {
-      -webkit-mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNNCA5aDMuNUExLjUgMS41IDAgMCAwIDkgNy41VjRNMjAgOWgtMy41QTEuNSAxLjUgMCAwIDEgMTUgNy41VjRNMTUgMjB2LTMuNWExLjUgMS41IDAgMCAxIDEuNS0xLjVIMjBNOSAyMHYtMy41QTEuNSAxLjUgMCAwIDAgNy41IDE1SDQnLz48L3N2Zz4=") center / 100% 100% no-repeat;
-      mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNNCA5aDMuNUExLjUgMS41IDAgMCAwIDkgNy41VjRNMjAgOWgtMy41QTEuNSAxLjUgMCAwIDEgMTUgNy41VjRNMTUgMjB2LTMuNWExLjUgMS41IDAgMCAxIDEuNS0xLjVIMjBNOSAyMHYtMy41QTEuNSAxLjUgMCAwIDAgNy41IDE1SDQnLz48L3N2Zz4=") center / 100% 100% no-repeat;
-    }
-
-    .pjsdk-full:hover::after {
-      background: rgb(32, 32, 56);
-    }
-
-    .pjsdk-full:active {
-      transform: scale(.96);
-    }
-
-    .pjsdk-full.hidden {
-      opacity: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 15px 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .24);
+      background: rgba(68, 68, 102, .84);
+      color: #fff;
+      font-family: var(--pjsk-cjk-bold);
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1;
+      letter-spacing: .04em;
+      white-space: nowrap;
       pointer-events: none;
+      opacity: 0;
+      transform: translateX(8px);
+      transition: opacity .18s ease, transform .18s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
     }
 
-    /* 「非表示」时跟菜单按钮一起藏起来 */
-    .pjsk-stage.ui-hidden .pjsdk-full {
+    .pjsdk-wait.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .pjsk-stage.ui-hidden .pjsdk-wait {
       visibility: hidden;
     }
 
-    .pjsdk-full:focus-visible {
-      outline: 2px solid rgba(255, 255, 255, .85);
-      outline-offset: 3px;
+    .pjsdk-wait-spin {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, .26);
+      border-top-color: #ff77aa;
+      animation: pjsdk-wait-spin .8s linear infinite;
+    }
+
+    .pjsdk-wait-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: -2px;
+    }
+
+    .pjsdk-wait-dots i {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: .25;
+      animation: pjsdk-wait-dot 1.2s ease-in-out infinite;
+    }
+
+    .pjsdk-wait-dots i:nth-child(2) { animation-delay: .18s; }
+    .pjsdk-wait-dots i:nth-child(3) { animation-delay: .36s; }
+
+    @keyframes pjsdk-wait-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pjsdk-wait-dot {
+      0%, 80%, 100% { opacity: .25; }
+      40% { opacity: 1; }
     }
 
     /* ── 借图场景的左上角地点牌 ──
@@ -408,9 +419,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      /* 按钮多了，间距收紧（原来是 40.4）：整块面板从 681 收到 575 左右 */
-      gap: 20px;
-      padding: 64px 0 26px;
+      /* 按钮多了，间距收紧（原来是 40.4）：加入「播放历史」后整块面板约 681，仍在 720 舞台内 */
+      gap: 12px;
+      padding: 64px 0 14px;
     }
 
     .pjsdk-menu-inner > * {
@@ -530,12 +541,20 @@
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill-rule='evenodd' d='M16 1C7.7 1 1 7.6 1 15.8 1 27 16 39 16 39s15-12 15-23.2C31 7.6 24.3 1 16 1zm0 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     }
 
-    /* 剧情：一本摊开的书（两页中间留缝） */
+    /* 剧情：一本摊开的书（整体相连，中间是书脊折痕 + 页内文字线，不再是两半） */
     .pjsdk-menu-ic.story {
       width: 24px;
       height: 22px;
-      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M1.6 3.3C4.6 2.4 7.4 3.1 9.5 4.8v14.4C7.4 17.5 4.6 16.8 1.6 17.7ZM22.4 3.3C19.4 2.4 16.6 3.1 14.5 4.8v14.4c2.1-1.7 4.9-2.4 7.9-1.5ZM3.6 11.7h3.8v1.4H3.6zM3.6 14.2h3.8v1.4H3.6zM16.6 11.7h3.8v1.4h-3.8zM16.6 14.2h3.8v1.4h-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 5.1C15.1 3.2 18.8 2.7 22 3.5v14.1c-3.2-.8-6.9-.3-10 1.6-3.1-1.9-6.8-2.4-10-1.6V3.5c3.2-.8 6.9-.3 10 1.6zM4.1 7.2c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm0 3.3c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm10.1-2.4c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9zm0 3.3c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 5.1C15.1 3.2 18.8 2.7 22 3.5v14.1c-3.2-.8-6.9-.3-10 1.6-3.1-1.9-6.8-2.4-10-1.6V3.5c3.2-.8 6.9-.3 10 1.6zM4.1 7.2c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm0 3.3c1.9-.3 3.9 0 5.7.9v1.26c-1.8-.9-3.8-1.2-5.7-.9zm10.1-2.4c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9zm0 3.3c1.8-.9 3.8-1.2 5.7-.9v1.26c-1.9-.3-3.9 0-5.7.9z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* 播放历史：带回转箭头的时钟 */
+    .pjsdk-menu-ic.history {
+      width: 24px;
+      height: 23px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath fill-rule='evenodd' d='M16 2a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 3.2a9.8 9.8 0 1 1 0 19.6 9.8 9.8 0 0 1 0-19.6z'/%3E%3Cpath d='M15 7.2h2.2v7.5l5.6 3.2-1.1 1.9-6.7-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath fill-rule='evenodd' d='M16 2a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 3.2a9.8 9.8 0 1 1 0 19.6 9.8 9.8 0 0 1 0-19.6z'/%3E%3Cpath d='M15 7.2h2.2v7.5l5.6 3.2-1.1 1.9-6.7-3.8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     }
 
     /* 好感：一颗心 */
@@ -857,6 +876,22 @@
       font-weight: 400;
       line-height: 1.7;
       color: rgba(255, 255, 255, .6);
+    }
+
+    .pjsdk-more-sec {
+      margin-top: 18px;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      color: rgba(255, 255, 255, .86);
+    }
+
+    .pjsdk-more-sec + .pjsdk-more-sub {
+      margin-top: 4px;
+    }
+
+    .pjsdk-more-lang {
+      margin-top: 12px;
     }
 
     .pjsdk-more-row {
@@ -2244,7 +2279,104 @@
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
-  </style>
+  
+    /* ── 手机竖屏：整个舞台顺时针转 90°，按横屏铺满 ────────────────────
+       触发条件在 boot.js 里判（看的是设备屏幕：屏宽 < 540 且竖屏），
+       这里只管摆位：#stage 做成「屏高 × 屏宽」，顺时针转 90° 之后它跑到
+       屏幕左边（x 从 -屏宽 到 0），再用 translate(100vw) 推回来，正好一屏。
+       16:9 的黑边和缩放不用管，播放器自己的 fit() 会按新的容器尺寸重算。
+
+       「屏高」用 boot.js 算好的 --pjsdk-land-h，不用 100dvh：这一页在酒馆里
+       是 iframe，高度是被内容撑出来的，撑起来之前 dvh 只有一条横杠那么高，
+       用它就把自己锁死了。body 的 min-height 也是给酒馆助手看的——
+       它按内容高度撑 iframe，不给高度的话转完只剩一条横杠。 */
+    html.pjsdk-land,
+    html.pjsdk-land body {
+      overflow: hidden;
+      background: #000;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    html.pjsdk-land body {
+      min-height: var(--pjsdk-land-h, 100vh);
+    }
+
+    html.pjsdk-land #stage {
+      position: fixed;
+      left: 0;
+      top: 0;
+      /* 宽度 = 旋转后的「高」。不能用 100dvh：iframe 是按内容撑高的，
+         撑高之前 dvh 只有那一条横杠的高度，旋转后的舞台也跟着只有一条，
+         永远等不到 iframe 变高。所以用 boot.js 算好的像素值。 */
+      width: var(--pjsdk-land-h, 100vh);
+      height: 100vw;
+      transform-origin: 0 0;
+      transform: translate(100vw) rotate(90deg);
+    }
+
+    /* 播放器根节点在横屏模式下铺满旋转后的盒子（默认是 16:9 的流式高度） */
+    html.pjsdk-land .pjsk-player {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    /* 出错卡片同样是 fixed + inset:0，不转的话得歪着头看 */
+    html.pjsdk-land #pjsdk-fatal {
+      left: 0;
+      top: 0;
+      width: var(--pjsdk-land-h, 100vh);
+      height: 100vw;
+      transform-origin: 0 0;
+      transform: translate(100vw) rotate(90deg);
+    }
+
+  
+    /* ── 同层全屏：按真实可视区做 16:9 内接（contain） ──────────────────
+       只在「同层全屏」里生效 —— 宿主（酒馆里那条 fullscreen.mjs）会把它那边的
+       真实可视区尺寸 postMessage 过来，页面收到后给自己加 .pjsdk-fit。
+
+       为什么不能无条件加：这一页平时在酒馆里是 iframe，高度靠内容撑开
+       （撑多高 iframe 就多高），一旦给它 height:100% + overflow:hidden，
+       内容就撑不开、iframe 会塌成一条。
+
+       为什么要 contain：同层全屏时 iframe 是固定铺满视口的，而帧内的
+       innerHeight 未必等于真实可见高度（跨站 iframe + 系统显示缩放会虚高），
+       照 100vh 排就把最下面那行台词排到屏幕外。改成宽高哪个先到就按哪个缩，
+       宁可两边留黑边，也不裁字。!important 是因为播放器自己的样式是 JS 后注入的。 */
+    html.pjsdk-fit,
+    html.pjsdk-fit body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    html.pjsdk-fit:not(.pjsdk-land) #stage {
+      /* 尺寸用宿主报来的「真实可见区」，不是帧内的 100%：
+         跨站 iframe 配系统显示缩放时，帧内 innerWidth/innerHeight 会比 iframe
+         元素大一圈（实测 1280×720 的元素里 innerWidth=1600）。照 100% 排的话
+         播放器会居中在那块虚高的区域里，右边 160px（菜单那一列）正好落在
+         屏幕外 —— 所以按 fit 的尺寸摆，并且贴左上角对齐。 */
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--pjsdk-fit-w, 100%);
+      height: var(--pjsdk-fit-h, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    html.pjsdk-fit:not(.pjsdk-land) .pjsk-player {
+      width: min(100%, calc(var(--pjsdk-fit-h, 100vh) * 16 / 9)) !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      flex: 0 0 auto;
+    }
+
+</style>
   <!-- 剧情面板的样式：从 剧情模块/story-select-demo.html 搬来（tools/gen_story_kit.py 生成） -->
   <style>
 /* ---- player/story.css ---- */
@@ -2755,6 +2887,278 @@
 .pjsdk-story .pjsdk-story-send-go:hover { background: #8bf1e3; }
 
 </style>
+  <!-- 播放历史面板的样式 -->
+  <style>
+/* ---- player/history.css ---- */
+/* 播放历史面板（history.js 建 DOM）。
+   覆盖整个舞台：左侧/底部是随机背景图，右侧是「历史对话」卡片列表。
+   样式全部限定在 .pjsdk-hist 里，不影响其他面板。 */
+.pjsdk-hist{
+  position:absolute;
+  inset:0;
+  z-index:12;
+  display:none;
+  overflow:hidden;
+  background:#151624;
+  color:#1d1d27;
+  font-family:"M PLUS Rounded 1c","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",
+              system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.pjsdk-hist.open{display:block}
+.pjsdk-hist, .pjsdk-hist *{box-sizing:border-box}
+.pjsdk-hist button{font-family:inherit}
+
+/* ── 背景 ───────────────────────────────────────────── */
+.pjsdk-hist .pjsdk-hist-bg{
+  position:absolute;inset:0;z-index:0;
+  background-color:#232741;
+  background-size:cover;
+  background-position:center;
+  transform:scale(1.02);
+  animation:pjsk-hist-drift 26s ease-in-out infinite alternate;
+}
+@keyframes pjsk-hist-drift{
+  from{transform:scale(1.02)}
+  to{transform:scale(1.08)}
+}
+.pjsdk-hist .pjsdk-hist-scrim{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg, rgba(10,10,24,.02) 0%, rgba(10,10,24,.08) 42%, rgba(10,10,24,.36) 100%),
+    linear-gradient(0deg, rgba(10,10,24,.22) 0%, rgba(10,10,24,0) 34%);
+}
+
+/* ── 右侧面板 ───────────────────────────────────────── */
+.pjsdk-hist .pjsdk-hist-panel{
+  position:absolute;z-index:2;
+  top:0;right:26px;bottom:16px;
+  width:438px;
+  display:flex;flex-direction:column;
+  padding-top:24px;
+}
+.pjsdk-hist .pjsdk-hist-head{
+  flex:none;
+  display:inline-flex;align-items:baseline;gap:1px;
+  width:max-content;
+  margin:0 0 12px 2px;
+  padding:3px 14px 6px;
+  background:rgba(10,10,16,.86);
+  box-shadow:0 6px 18px -8px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.15);
+  transform:skewX(-9deg);
+  font-weight:900;font-size:24px;line-height:1;letter-spacing:.03em;
+  white-space:nowrap;
+}
+.pjsdk-hist .pjsdk-hist-head span{display:inline-block;transform:skewX(9deg)}
+.pjsdk-hist .pjsdk-hist-head .a{color:#fff}
+.pjsdk-hist .pjsdk-hist-head .b{
+  color:#68c7ff;
+  text-shadow:2px 0 0 rgba(255,82,145,.55), -2px 0 0 rgba(86,255,224,.4);
+}
+
+/* 列表滚动区（含加载更多） */
+.pjsdk-hist .pjsdk-hist-scroll{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  display:flex;flex-direction:column;
+  padding:2px 4px 10px 2px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.88) rgba(255,255,255,.24);
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%);
+}
+.pjsdk-hist .pjsdk-hist-scroll::-webkit-scrollbar{width:6px}
+.pjsdk-hist .pjsdk-hist-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,.22);border-radius:99px}
+.pjsdk-hist .pjsdk-hist-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.88);border-radius:99px}
+
+.pjsdk-hist .pjsdk-hist-list{
+  display:flex;flex-direction:column;gap:16px;
+  flex:none;
+}
+
+/* 一行 = 白卡片 + 右侧 i */
+.pjsdk-hist .pjsdk-hist-row{
+  display:flex;align-items:center;gap:10px;flex:none;
+}
+.pjsdk-hist .pjsdk-hist-card{
+  position:relative;flex:1 1 auto;min-width:0;
+  display:block;margin:0;padding:11px 14px 12px;
+  border:0;border-radius:12px;
+  background:rgba(255,255,255,.96);
+  color:#22222e;text-align:left;
+  cursor:pointer;
+  box-shadow:0 8px 20px -12px rgba(10,12,30,.55);
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.pjsdk-hist .pjsdk-hist-card:hover{
+  transform:translateY(-1px);background:#fff;
+  box-shadow:0 12px 24px -12px rgba(10,12,30,.6);
+}
+.pjsdk-hist .pjsdk-hist-card:active{transform:scale(.995)}
+.pjsdk-hist .pjsdk-hist-card:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+
+.pjsdk-hist .pjsdk-hist-title{
+  font-size:16px;font-weight:800;line-height:1.2;letter-spacing:.02em;
+  padding-bottom:7px;
+  border-bottom:1px solid rgba(24,24,40,.16);
+}
+.pjsdk-hist .pjsdk-hist-desc{
+  margin-top:8px;
+  padding-right:44px;             /* 给右侧头像列让位 */
+  font-size:12.5px;line-height:1.6;color:#4b4b5a;
+  white-space:pre-line;
+  overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;
+  overflow-wrap:anywhere;
+}
+.pjsdk-hist .pjsdk-hist-avas{
+  position:absolute;right:12px;top:60%;
+  transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;
+}
+.pjsdk-hist .pjsdk-hist-avas > * + *{margin-top:-6px}
+.pjsdk-hist .pjsdk-hist-ava,
+.pjsdk-hist .pjsdk-hist-ava-fallback,
+.pjsdk-hist .pjsdk-hist-ava-more{
+  width:34px;height:34px;border-radius:50%;
+  border:2px solid #fff;
+  flex:none;
+  box-shadow:0 2px 7px rgba(20,20,50,.25);
+}
+.pjsdk-hist .pjsdk-hist-ava{
+  display:block;object-fit:cover;background:#e8eaf3;
+}
+.pjsdk-hist .pjsdk-hist-ava-fallback{
+  display:grid;place-items:center;
+  color:#fff;font-size:13px;font-weight:800;line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.pjsdk-hist .pjsdk-hist-ava-more{
+  display:grid;place-items:center;
+  background:#6d6f86;color:#fff;
+  font-size:11px;font-weight:800;line-height:1;
+}
+
+.pjsdk-hist .pjsdk-hist-info{
+  flex:none;width:30px;height:30px;padding:0;margin:0;
+  border:0;border-radius:50%;
+  display:grid;place-items:center;
+  background:#fff;color:#30303e;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:18px;font-weight:700;font-style:italic;line-height:1;
+  cursor:pointer;
+  box-shadow:0 5px 14px -6px rgba(0,0,0,.55);
+  transition:transform .15s ease, background .15s ease;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.pjsdk-hist .pjsdk-hist-info:hover{transform:scale(1.08);background:#eef8ff}
+.pjsdk-hist .pjsdk-hist-info:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+
+/* 状态 / 加载更多 */
+.pjsdk-hist .pjsdk-hist-empty,
+.pjsdk-hist .pjsdk-hist-end,
+.pjsdk-hist .pjsdk-hist-error{
+  flex:none;text-align:center;padding:16px 10px;
+  font-size:12.5px;line-height:1.6;
+  color:rgba(255,255,255,.88);
+  text-shadow:0 1px 4px rgba(0,0,0,.55);
+  white-space:pre-line;
+}
+.pjsdk-hist .pjsdk-hist-empty{padding:42px 10px}
+.pjsdk-hist .pjsdk-hist-error{color:#ffd8dd;padding:10px 8px 2px}
+.pjsdk-hist .pjsdk-hist-end{padding:12px 8px 4px;font-size:11.5px;opacity:.8}
+.pjsdk-hist .pjsdk-hist-more{
+  flex:none;align-self:center;
+  margin-top:16px;
+  min-width:156px;height:38px;padding:0 20px;
+  border:0;border-radius:999px;
+  background:rgba(255,255,255,.94);color:#2c2c3a;
+  font-weight:800;font-size:14px;letter-spacing:.04em;
+  cursor:pointer;
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.5);
+  transition:transform .15s ease, background .15s ease, opacity .15s ease;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.pjsdk-hist .pjsdk-hist-more:hover{background:#fff;transform:translateY(-1px)}
+.pjsdk-hist .pjsdk-hist-more:disabled{opacity:.62;cursor:default;transform:none}
+.pjsdk-hist .pjsdk-hist-more:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+
+/* 关闭 */
+.pjsdk-hist .pjsdk-hist-close{
+  position:absolute;z-index:6;right:28px;top:16px;
+  width:40px;height:40px;padding:0;margin:0;
+  border:0;border-radius:50%;
+  background:rgba(20,22,38,.36);
+  cursor:pointer;
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  transition:background .15s ease;
+  appearance:none;-webkit-appearance:none;
+}
+.pjsdk-hist .pjsdk-hist-close:hover{background:rgba(20,22,38,.58)}
+.pjsdk-hist .pjsdk-hist-close:focus-visible{outline:2px solid #77eddd;outline-offset:2px}
+.pjsdk-hist .pjsdk-hist-close::before,
+.pjsdk-hist .pjsdk-hist-close::after{
+  content:"";position:absolute;left:50%;top:50%;
+  width:20px;height:2.5px;margin:-1.25px 0 0 -10px;
+  border-radius:2px;background:#fff;
+}
+.pjsdk-hist .pjsdk-hist-close::before{transform:rotate(45deg)}
+.pjsdk-hist .pjsdk-hist-close::after{transform:rotate(-45deg)}
+
+/* ── 完整文本弹层 ───────────────────────────────────── */
+.pjsdk-hist .pjsdk-hist-modal{
+  position:absolute;inset:0;z-index:30;
+  display:none;place-items:center;
+  background:rgba(10,12,24,.62);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+}
+.pjsdk-hist .pjsdk-hist-modal.open{display:grid}
+.pjsdk-hist .pjsdk-hist-modal-box{
+  width:min(760px,82%);max-height:78%;
+  display:flex;flex-direction:column;
+  border-radius:16px;
+  background:rgba(26,28,44,.97);
+  color:#eef0f8;
+  overflow:hidden;
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.14);
+}
+.pjsdk-hist .pjsdk-hist-modal-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:13px 18px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.pjsdk-hist .pjsdk-hist-modal-title{
+  font-size:15px;font-weight:800;letter-spacing:.04em;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pjsdk-hist .pjsdk-hist-modal-x{
+  flex:none;height:32px;padding:0 14px;
+  border:0;border-radius:999px;
+  background:rgba(255,255,255,.12);color:#f2f4ff;
+  font-size:13px;font-weight:700;letter-spacing:.04em;
+  cursor:pointer;
+  transition:background .15s ease;
+}
+.pjsdk-hist .pjsdk-hist-modal-x:hover{background:rgba(255,255,255,.22)}
+.pjsdk-hist .pjsdk-hist-modal-body{
+  margin:0;padding:16px 20px 20px;
+  overflow:auto;
+  white-space:pre-wrap;word-break:break-word;
+  font:13.5px/1.85 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:rgba(240,242,255,.92);
+  user-select:text;
+  -webkit-overflow-scrolling:touch;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .pjsdk-hist, .pjsdk-hist *{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+
+</style>
 <script>
   /* ============================================================
      唯一要改的地方：assetBase 指向你的素材根目录
@@ -2766,9 +3170,9 @@
                  （剧情面板的横幅 / 头像 / 壁纸都走 GitHub raw，不用传）
      ============================================================ */
   window.PJSK_SETTINGS = {
-    assetBase: 'https://st-pjsk-assets.pages.dev/',
-    playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-10 16:03'
+    assetBase: 'http://127.0.0.1:8931/pjsk-assets/',
+    playerBundle: 'http://127.0.0.1:8931/pjsk-assets/player/bundle.js',
+    buildStamp: '2026-12-19 18:25'
   };
 </script>
 </head>
@@ -2921,6 +3325,684 @@
   <!-- 酒馆正则把捕获到的剧本填进这里；没有捕获组时是字面量，会自动跳过 -->
   <textarea id="pjsdk-raw" hidden aria-hidden="true">$1</textarea>
 
+  <script>
+/* ---- js/trad.js ---- */
+/**
+ * 繁体 -> 简体 逐字表（由 tools/build_trad_map.py 生成，不要手改）。
+ *
+ * 只用于查表匹配前的归一化：角色别名、服装词、动作/表情/语气词、
+ * 场景名、时段词。台词和字幕里的字不动——海外玩家写繁体，
+ * 就该看到繁体。
+ *
+ * 只保留语料（js/ + boot.js + models.json + 背景文件名）里出现过的字：
+ * 578 条。数据源 OpenCC TSCharacters.txt（Apache-2.0）。
+ */
+(function (global) {
+  'use strict';
+
+  var MAP = {
+    '丟':'丢', '並':'并', '乾':'干', '亂':'乱', '亞':'亚', '佈':'布', '佔':'占', '併':'并', '來':'来', '侷':'局',
+    '係':'系', '俬':'私', '倉':'仓', '個':'个', '們':'们', '倖':'幸', '側':'侧', '備':'备', '傢':'家', '傳':'传',
+    '傷':'伤', '傾':'倾', '價':'价', '儘':'尽', '優':'优', '兒':'儿', '內':'内', '兩':'两', '冊':'册', '冪':'幂',
+    '凈':'净', '別':'别', '則':'则', '剋':'克', '剛':'刚', '劃':'划', '劇':'剧', '劑':'剂', '勁':'劲', '動':'动',
+    '務':'务', '勢':'势', '區':'区', '卻':'却', '卽':'即', '厤':'历', '厭':'厌', '參':'参', '員':'员', '問':'问',
+    '啓':'启', '啟':'启', '喫':'吃', '單':'单', '嘆':'叹', '嘗':'尝', '噁':'恶', '噓':'嘘', '噹':'当', '嚇':'吓',
+    '嚐':'尝', '嚮':'向', '嚴':'严', '囉':'啰', '國':'国', '園':'园', '圓':'圆', '圖':'图', '團':'团', '堅':'坚',
+    '報':'报', '場':'场', '塊':'块', '塗':'涂', '墊':'垫', '墻':'墙', '壓':'压', '壞':'坏', '夠':'够', '夢':'梦',
+    '夾':'夹', '學':'学', '宮':'宫', '實':'实', '寧':'宁', '寫':'写', '寬':'宽', '專':'专', '對':'对', '導':'导',
+    '尷':'尴', '層':'层', '屬':'属', '岡':'冈', '島':'岛', '帶':'带', '幀':'帧', '幷':'并', '幹':'干', '幾':'几',
+    '庫':'库', '廚':'厨', '廠':'厂', '廢':'废', '廣':'广', '廳':'厅', '張':'张', '強':'强', '彆':'别', '彈':'弹',
+    '彌':'弥', '彎':'弯', '彔':'录', '後':'后', '徑':'径', '從':'从', '復':'复', '徵':'征', '惡':'恶', '愛':'爱',
+    '態':'态', '慣':'惯', '慶':'庆', '憊':'惫', '憶':'忆', '應':'应', '懞':'蒙', '戲':'戏', '戶':'户', '拚':'拼',
+    '捱':'挨', '掃':'扫', '掛':'挂', '揚':'扬', '換':'换', '揮':'挥', '搖':'摇', '搶':'抢', '摳':'抠', '摺':'折',
+    '撐':'撑', '撓':'挠', '擇':'择', '擊':'击', '擋':'挡', '據':'据', '擡':'抬', '擬':'拟', '擰':'拧', '擲':'掷',
+    '擴':'扩', '擺':'摆', '擾':'扰', '攔':'拦', '攝':'摄', '攢':'攒', '攤':'摊', '敎':'教', '敗':'败', '敘':'叙',
+    '數':'数', '斷':'断', '於':'于', '旣':'既', '昇':'升', '時':'时', '暫':'暂', '曆':'历', '曉':'晓', '曏':'向',
+    '曠':'旷', '書':'书', '會':'会', '朮':'术', '東':'东', '査':'查', '條':'条', '棄':'弃', '極':'极', '榦':'干',
+    '構':'构', '槓':'杠', '樂':'乐', '樓':'楼', '標':'标', '樣':'样', '樹':'树', '橋':'桥', '機':'机', '橫':'横',
+    '檔':'档', '檢':'检', '檯':'台', '櫻':'樱', '欄':'栏', '權':'权', '歎':'叹', '歡':'欢', '歷':'历', '歸':'归',
+    '殭':'僵', '殻':'壳', '殼':'壳', '氣':'气', '決':'决', '沒':'没', '沖':'冲', '況':'况', '洩':'泄', '涼':'凉',
+    '淚':'泪', '淨':'净', '淩':'凌', '淺':'浅', '減':'减', '測':'测', '湊':'凑', '準':'准', '溫':'温', '滅':'灭',
+    '滾':'滚', '滿':'满', '漲':'涨', '潑':'泼', '澀':'涩', '澤':'泽', '濛':'蒙', '濾':'滤', '瀏':'浏', '瀧':'泷',
+    '瀰':'弥', '灘':'滩', '為':'为', '無':'无', '熱':'热', '燈':'灯', '燒':'烧', '營':'营', '爍':'烁', '爲':'为',
+    '爺':'爷', '爾':'尔', '牀':'床', '牆':'墙', '狀':'状', '狹':'狭', '獃':'呆', '獅':'狮', '獨':'独', '獲':'获',
+    '現':'现', '環':'环', '產':'产', '産':'产', '畫':'画', '異':'异', '畵':'画', '當':'当', '疊':'叠', '發':'发',
+    '皺':'皱', '盡':'尽', '盤':'盘', '眞':'真', '眾':'众', '睏':'困', '睜':'睁', '矇':'蒙', '確':'确', '碼':'码',
+    '礎':'础', '礙':'碍', '祕':'秘', '禮':'礼', '種':'种', '穀':'谷', '穩':'稳', '穫':'获', '竪':'竖', '筆':'笔',
+    '箇':'个', '節':'节', '範':'范', '築':'筑', '篤':'笃', '簡':'简', '簽':'签', '籃':'篮', '籤':'签', '糰':'团',
+    '約':'约', '紅':'红', '紋':'纹', '紐':'纽', '純':'纯', '紗':'纱', '紙':'纸', '級':'级', '細':'细', '組':'组',
+    '結':'结', '絕':'绝', '絡':'络', '給':'给', '統':'统', '絲':'丝', '絶':'绝', '經':'经', '綫':'线', '維':'维',
+    '網':'网', '綴':'缀', '綵':'彩', '緊':'紧', '緒':'绪', '線':'线', '編':'编', '緩':'缓', '練':'练', '緻':'致',
+    '縫':'缝', '縮':'缩', '總':'总', '織':'织', '繪':'绘', '繫':'系', '繼':'继', '續':'续', '纔':'才', '罰':'罚',
+    '義':'义', '習':'习', '翫':'玩', '聖':'圣', '聯':'联', '聲':'声', '聽':'听', '肅':'肃', '脩':'修', '腦':'脑',
+    '腳':'脚', '膠':'胶', '臉':'脸', '臥':'卧', '臨':'临', '臺':'台', '與':'与', '興':'兴', '舉':'举', '舊':'旧',
+    '舖':'铺', '舘':'馆', '萊':'莱', '萬':'万', '葉':'叶', '蓋':'盖', '蔘':'参', '藍':'蓝', '處':'处', '虛':'虚',
+    '號':'号', '衆':'众', '術':'术', '衕':'同', '衝':'冲', '袷':'夹', '裏':'里', '補':'补', '裝':'装', '裡':'里',
+    '製':'制', '複':'复', '襬':'摆', '覈':'核', '見':'见', '規':'规', '視':'视', '親':'亲', '覺':'觉', '覽':'览',
+    '觀':'观', '觸':'触', '計':'计', '訓':'训', '託':'托', '記':'记', '訝':'讶', '設':'设', '許':'许', '訴':'诉',
+    '註':'注', '証':'证', '詞':'词', '詢':'询', '試':'试', '詩':'诗', '話':'话', '該':'该', '詳':'详', '誇':'夸',
+    '誌':'志', '認':'认', '誕':'诞', '語':'语', '誤':'误', '說':'说', '説':'说', '誰':'谁', '課':'课', '調':'调',
+    '請':'请', '論':'论', '謙':'谦', '講':'讲', '證':'证', '識':'识', '譜':'谱', '譯':'译', '議':'议', '護':'护',
+    '讀':'读', '變':'变', '讓':'让', '豎':'竖', '貝':'贝', '負':'负', '責':'责', '貴':'贵', '費':'费', '貼':'贴',
+    '資':'资', '賞':'赏', '賣':'卖', '賭':'赌', '購':'购', '賽':'赛', '贏':'赢', '趕':'赶', '躍':'跃', '車':'车',
+    '軌':'轨', '軸':'轴', '載':'载', '輕':'轻', '輪':'轮', '輯':'辑', '輸':'输', '轉':'转', '辦':'办', '迴':'回',
+    '逕':'径', '這':'这', '連':'连', '週':'周', '進':'进', '遊':'游', '運':'运', '過':'过', '達':'达', '遙':'遥',
+    '遠':'远', '適':'适', '遷':'迁', '選':'选', '還':'还', '邊':'边', '邏':'逻', '鄰':'邻', '醫':'医', '醬':'酱',
+    '釋':'释', '釘':'钉', '針':'针', '鈎':'钩', '鈕':'钮', '鈴':'铃', '鉤':'钩', '鋪':'铺', '錄':'录', '錨':'锚',
+    '錯':'错', '録':'录', '錶':'表', '鍋':'锅', '鍵':'键', '鍼':'针', '鎖':'锁', '鏇':'旋', '鏈':'链', '鏡':'镜',
+    '長':'长', '門':'门', '閃':'闪', '閉':'闭', '開':'开', '閑':'闲', '閒':'闲', '間':'间', '閤':'合', '闆':'板',
+    '闇':'暗', '關':'关', '陞':'升', '陰':'阴', '陽':'阳', '隊':'队', '際':'际', '隨':'随', '險':'险', '隱':'隐',
+    '隻':'只', '雙':'双', '離':'离', '難':'难', '雲':'云', '電':'电', '靈':'灵', '靜':'静', '韆':'千', '響':'响',
+    '頁':'页', '頂':'顶', '項':'项', '順':'顺', '須':'须', '預':'预', '頓':'顿', '頭':'头', '頰':'颊', '頻':'频',
+    '顆':'颗', '題':'题', '額':'额', '顏':'颜', '顔':'颜', '類':'类', '顯':'显', '風':'风', '颯':'飒', '颱':'台',
+    '飯':'饭', '飽':'饱', '飾':'饰', '餘':'余', '餡':'馅', '館':'馆', '餬':'糊', '餵':'喂', '馬':'马', '駐':'驻',
+    '驅':'驱', '驗':'验', '驚':'惊', '體':'体', '髮':'发', '鬆':'松', '鬚':'须', '鬥':'斗', '鬧':'闹', '魚':'鱼',
+    '鳳':'凤', '鴉':'鸦', '鵝':'鹅', '麪':'面', '麫':'面', '麯':'曲', '麴':'曲', '麵':'面', '麼':'么', '麽':'么',
+    '黃':'黄', '點':'点', '黴':'霉', '鼕':'冬', '齊':'齐', '齋':'斋', '齣':'出', '龍':'龙',
+  };
+
+  /** 繁体字符串 -> 简体。表里没的字原样返回。 */
+  function t2s(s) {
+    if (s == null) return '';
+    var str = String(s);
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charAt(i);
+      out += MAP[ch] || ch;
+    }
+    return out;
+  }
+
+  global.PJSK_T2S_MAP = MAP;
+  global.PJSK_T2S = t2s;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* ---- js/s2t.js ---- */
+/**
+ * 简体 -> 繁体 转换表（由 tools/build_s2t_map.py 生成，不要手改）。
+ *
+ * 只给界面文字用（「更多 → 切换繁体」）：台词、字幕、历史原文等内容
+ * 由 i18n.js 的选择器排除，不经过这里。
+ *
+ * MAP：全量逐字表（OpenCC STCharacters 取首候选 + TWVariants 台湾用字）。
+ * PHRASES：界面语料里出现过的简繁短语（处理 回复->回覆 / 里面->裡面 /
+ *          复杂->複雜 这类逐字转不对的词），最长匹配优先。
+ * 数据源 OpenCC（Apache-2.0）。
+ */
+(function (global) {
+  'use strict';
+
+  var MAP = {
+    '㐷':'傌', '㐹':'㑶', '㐽':'偑', '㑇':'㑳', '㑈':'倲', '㑔':'㑯', '㑩':'儸', '㓆':'𠗣', '㓥':'劏', '㓰':'劃',
+    '㔉':'劚', '㖊':'噚', '㖞':'喎', '㘎':'㘚', '㚯':'㜄', '㛀':'媰', '㛟':'𡞵', '㛠':'𡢃', '㛣':'㜏', '㛤':'孋',
+    '㛿':'𡠹', '㟆':'㠏', '㟜':'𡾱', '㟥':'嵾', '㡎':'幓', '㤘':'㥮', '㤽':'懤', '㥪':'慺', '㧏':'掆', '㧐':'㩳',
+    '㧑':'撝', '㧟':'擓', '㧰':'擽', '㨫':'㩜', '㭎':'棡', '㭏':'椲', '㭣':'𣙎', '㭤':'樢', '㭴':'樫', '㱩':'殰',
+    '㱮':'殨', '㲿':'瀇', '㳔':'濧', '㳕':'灡', '㳠':'澾', '㳡':'濄', '㳢':'𣾷', '㳽':'瀰', '㴋':'潚', '㶉':'鸂',
+    '㶶':'燶', '㶽':'煱', '㺍':'獱', '㻅':'璯', '㻏':'𤫩', '㻘':'𤪺', '䀥':'䁻', '䁖':'瞜', '䂵':'碽', '䃅':'磾',
+    '䅉':'稏', '䅟':'穇', '䅪':'𥢢', '䇲':'筴', '䉤':'籔', '䌶':'䊷', '䌷':'紬', '䌸':'縳', '䌹':'絅', '䌺':'䋙',
+    '䌻':'䋚', '䌼':'綐', '䌽':'綵', '䌾':'䋻', '䌿':'䋹', '䍀':'繿', '䍁':'繸', '䍠':'䍦', '䎬':'䎱', '䏝':'膞',
+    '䑽':'𦪙', '䓓':'薵', '䓕':'薳', '䓖':'藭', '䓨':'罃', '䗖':'螮', '䘛':'𧝞', '䘞':'𧜗', '䙊':'𧜵', '䙌':'䙡',
+    '䙓':'襬', '䜣':'訢', '䜤':'鿁', '䜥':'𧩙', '䜧':'䜀', '䜩':'讌', '䝙':'貙', '䞌':'𧵳', '䞍':'䝼', '䞎':'𧶧',
+    '䞐':'賰', '䟢':'躎', '䢀':'𨊰', '䢁':'𨊸', '䢂':'𨋢', '䥺':'釾', '䥽':'鏺', '䥾':'䥱', '䥿':'𨯅', '䦀':'𨦫',
+    '䦁':'𨧜', '䦂':'䥇', '䦃':'鐯', '䦅':'鐥', '䦆':'钁', '䦶':'䦛', '䦷':'䦟', '䩄':'靦', '䭪':'𩞯', '䯃':'𩣑',
+    '䯄':'騧', '䯅':'䯀', '䲝':'䱽', '䲞':'𩶘', '䲟':'鮣', '䲠':'鰆', '䲡':'鰌', '䲢':'鰧', '䲣':'䱷', '䴓':'鳾',
+    '䴔':'鵁', '䴕':'鴷', '䴖':'鶄', '䴗':'鶪', '䴘':'鷉', '䴙':'鸊', '䶮':'龑', '万':'萬', '与':'與', '丑':'醜',
+    '专':'專', '业':'業', '丛':'叢', '东':'東', '丝':'絲', '丢':'丟', '两':'兩', '严':'嚴', '丧':'喪', '个':'個',
+    '丰':'豐', '临':'臨', '为':'為', '丽':'麗', '举':'舉', '么':'麼', '义':'義', '乌':'烏', '乐':'樂', '乔':'喬',
+    '习':'習', '乡':'鄉', '书':'書', '买':'買', '乱':'亂', '争':'爭', '于':'於', '亏':'虧', '云':'雲', '亘':'亙',
+    '亚':'亞', '产':'產', '亩':'畝', '亲':'親', '亵':'褻', '亸':'嚲', '亿':'億', '仅':'僅', '仆':'僕', '从':'從',
+    '仑':'侖', '仓':'倉', '仪':'儀', '们':'們', '价':'價', '众':'眾', '优':'優', '伙':'夥', '会':'會', '伛':'傴',
+    '伞':'傘', '伟':'偉', '传':'傳', '伡':'俥', '伣':'俔', '伤':'傷', '伥':'倀', '伦':'倫', '伧':'傖', '伪':'偽',
+    '伫':'佇', '体':'體', '余':'餘', '佣':'傭', '佥':'僉', '侠':'俠', '侣':'侶', '侥':'僥', '侦':'偵', '侧':'側',
+    '侨':'僑', '侩':'儈', '侪':'儕', '侬':'儂', '侭':'儘', '俣':'俁', '俦':'儔', '俨':'儼', '俩':'倆', '俪':'儷',
+    '俫':'倈', '俭':'儉', '债':'債', '倾':'傾', '偬':'傯', '偻':'僂', '偾':'僨', '偿':'償', '傤':'儎', '傥':'儻',
+    '傧':'儐', '储':'儲', '傩':'儺', '儿':'兒', '兑':'兌', '兖':'兗', '党':'黨', '兰':'蘭', '关':'關', '兴':'興',
+    '兹':'茲', '养':'養', '兽':'獸', '冁':'囅', '内':'內', '冈':'岡', '册':'冊', '写':'寫', '军':'軍', '农':'農',
+    '冯':'馮', '冲':'衝', '决':'決', '况':'況', '冻':'凍', '净':'淨', '凄':'悽', '准':'準', '凉':'涼', '减':'減',
+    '凑':'湊', '凛':'凜', '几':'幾', '凤':'鳳', '凫':'鳧', '凭':'憑', '凯':'凱', '凶':'兇', '击':'擊', '凿':'鑿',
+    '刍':'芻', '划':'劃', '刘':'劉', '则':'則', '刚':'剛', '创':'創', '删':'刪', '别':'別', '刬':'剗', '刭':'剄',
+    '刹':'剎', '刽':'劊', '刾':'㓨', '刿':'劌', '剀':'剴', '剂':'劑', '剐':'剮', '剑':'劍', '剥':'剝', '剧':'劇',
+    '劝':'勸', '办':'辦', '务':'務', '劢':'勱', '动':'動', '励':'勵', '劲':'勁', '劳':'勞', '势':'勢', '勋':'勳',
+    '勚':'勩', '匀':'勻', '匦':'匭', '匮':'匱', '区':'區', '医':'醫', '华':'華', '协':'協', '单':'單', '卖':'賣',
+    '占':'佔', '卢':'盧', '卤':'滷', '卧':'臥', '卫':'衛', '却':'卻', '卺':'巹', '厂':'廠', '厅':'廳', '历':'歷',
+    '厉':'厲', '压':'壓', '厌':'厭', '厍':'厙', '厐':'龎', '厕':'廁', '厘':'釐', '厢':'廂', '厣':'厴', '厦':'廈',
+    '厨':'廚', '厩':'廄', '厮':'廝', '县':'縣', '叁':'叄', '参':'參', '叆':'靉', '叇':'靆', '双':'雙', '发':'發',
+    '变':'變', '叙':'敘', '叠':'疊', '台':'臺', '叶':'葉', '号':'號', '叹':'嘆', '叽':'嘰', '吁':'籲', '后':'後',
+    '吓':'嚇', '吕':'呂', '吗':'嗎', '吨':'噸', '听':'聽', '启':'啟', '吴':'吳', '呐':'吶', '呒':'嘸', '呓':'囈',
+    '呕':'嘔', '呖':'嚦', '呗':'唄', '员':'員', '呙':'咼', '呛':'嗆', '呜':'嗚', '咏':'詠', '咙':'嚨', '咛':'嚀',
+    '咝':'噝', '咤':'吒', '咨':'諮', '咸':'鹹', '响':'響', '哑':'啞', '哒':'噠', '哓':'嘵', '哔':'嗶', '哕':'噦',
+    '哗':'譁', '哙':'噲', '哜':'嚌', '哝':'噥', '哟':'喲', '唛':'嘜', '唝':'嗊', '唠':'嘮', '唡':'啢', '唢':'嗩',
+    '唤':'喚', '啧':'嘖', '啬':'嗇', '啭':'囀', '啮':'齧', '啯':'嘓', '啰':'囉', '啴':'嘽', '啸':'嘯', '喷':'噴',
+    '喽':'嘍', '喾':'嚳', '嗫':'囁', '嗳':'噯', '嘘':'噓', '嘤':'嚶', '嘱':'囑', '噜':'嚕', '嚣':'囂', '团':'團',
+    '园':'園', '囱':'囪', '围':'圍', '囵':'圇', '国':'國', '图':'圖', '圆':'圓', '圣':'聖', '圹':'壙', '场':'場',
+    '坏':'壞', '块':'塊', '坚':'堅', '坛':'壇', '坜':'壢', '坝':'壩', '坞':'塢', '坟':'墳', '坠':'墜', '垄':'壟',
+    '垅':'壠', '垆':'壚', '垒':'壘', '垦':'墾', '垩':'堊', '垫':'墊', '垭':'埡', '垯':'墶', '垱':'壋', '垲':'塏',
+    '垴':'堖', '埘':'塒', '埙':'壎', '埚':'堝', '堑':'塹', '堕':'墮', '塆':'壪', '墙':'牆', '壮':'壯', '声':'聲',
+    '壳':'殼', '壶':'壺', '壸':'壼', '处':'處', '备':'備', '复':'復', '够':'夠', '头':'頭', '夸':'誇', '夹':'夾',
+    '夺':'奪', '奁':'奩', '奂':'奐', '奋':'奮', '奖':'獎', '奥':'奧', '妆':'妝', '妇':'婦', '妈':'媽', '妩':'嫵',
+    '妪':'嫗', '妫':'媯', '姗':'姍', '姹':'奼', '娄':'婁', '娅':'婭', '娆':'嬈', '娇':'嬌', '娈':'孌', '娱':'娛',
+    '娲':'媧', '娴':'嫻', '婳':'嫿', '婴':'嬰', '婵':'嬋', '婶':'嬸', '媪':'媼', '媭':'嬃', '嫒':'嬡', '嫔':'嬪',
+    '嫱':'嬙', '嬷':'嬤', '孙':'孫', '学':'學', '孪':'孿', '宁':'寧', '宝':'寶', '实':'實', '宠':'寵', '审':'審',
+    '宪':'憲', '宫':'宮', '宽':'寬', '宾':'賓', '寝':'寢', '对':'對', '寻':'尋', '导':'導', '寿':'壽', '将':'將',
+    '尔':'爾', '尘':'塵', '尝':'嘗', '尧':'堯', '尴':'尷', '尸':'屍', '尽':'盡', '层':'層', '屃':'屓', '屉':'屜',
+    '届':'屆', '属':'屬', '屡':'屢', '屦':'屨', '屿':'嶼', '岁':'歲', '岂':'豈', '岖':'嶇', '岗':'崗', '岘':'峴',
+    '岚':'嵐', '岛':'島', '岩':'巖', '岭':'嶺', '岳':'嶽', '岽':'崬', '岿':'巋', '峃':'嶨', '峄':'嶧', '峡':'峽',
+    '峣':'嶢', '峤':'嶠', '峥':'崢', '峦':'巒', '崂':'嶗', '崃':'崍', '崄':'嶮', '崭':'嶄', '嵘':'嶸', '嵚':'嶔',
+    '嵝':'嶁', '巅':'巔', '巩':'鞏', '巯':'巰', '币':'幣', '帅':'帥', '师':'師', '帏':'幃', '帐':'帳', '帘':'簾',
+    '帜':'幟', '带':'帶', '帧':'幀', '帮':'幫', '帱':'幬', '帻':'幘', '帼':'幗', '幂':'冪', '干':'幹', '并':'並',
+    '广':'廣', '庄':'莊', '庆':'慶', '庐':'廬', '庑':'廡', '库':'庫', '应':'應', '庙':'廟', '庞':'龐', '废':'廢',
+    '庼':'廎', '廪':'廩', '开':'開', '异':'異', '弃':'棄', '弑':'弒', '张':'張', '弥':'彌', '弪':'弳', '弯':'彎',
+    '弹':'彈', '强':'強', '归':'歸', '当':'當', '录':'錄', '彟':'彠', '彦':'彥', '彨':'彲', '彻':'徹', '征':'徵',
+    '径':'徑', '徕':'徠', '忆':'憶', '忏':'懺', '忧':'憂', '忾':'愾', '怀':'懷', '态':'態', '怂':'慫', '怃':'憮',
+    '怄':'慪', '怅':'悵', '怆':'愴', '怜':'憐', '总':'總', '怼':'懟', '怿':'懌', '恋':'戀', '恒':'恆', '恳':'懇',
+    '恶':'惡', '恸':'慟', '恹':'懨', '恺':'愷', '恻':'惻', '恼':'惱', '恽':'惲', '悦':'悅', '悫':'愨', '悬':'懸',
+    '悭':'慳', '悮':'悞', '悯':'憫', '惊':'驚', '惧':'懼', '惨':'慘', '惩':'懲', '惫':'憊', '惬':'愜', '惭':'慚',
+    '惮':'憚', '惯':'慣', '愠':'慍', '愤':'憤', '愦':'憒', '愿':'願', '慑':'懾', '慭':'憖', '懑':'懣', '懒':'懶',
+    '懔':'懍', '戆':'戇', '戋':'戔', '戏':'戲', '戗':'戧', '战':'戰', '戬':'戩', '戯':'戱', '户':'戶', '扑':'撲',
+    '执':'執', '扩':'擴', '扪':'捫', '扫':'掃', '扬':'揚', '扰':'擾', '抚':'撫', '抛':'拋', '抟':'摶', '抠':'摳',
+    '抡':'掄', '抢':'搶', '护':'護', '报':'報', '担':'擔', '拟':'擬', '拢':'攏', '拣':'揀', '拥':'擁', '拦':'攔',
+    '拧':'擰', '拨':'撥', '择':'擇', '挂':'掛', '挚':'摯', '挛':'攣', '挜':'掗', '挝':'撾', '挞':'撻', '挟':'挾',
+    '挠':'撓', '挡':'擋', '挢':'撟', '挣':'掙', '挤':'擠', '挥':'揮', '挦':'撏', '捝':'挩', '捞':'撈', '损':'損',
+    '捡':'撿', '换':'換', '捣':'搗', '据':'據', '掳':'擄', '掴':'摑', '掷':'擲', '掸':'撣', '掺':'摻', '掼':'摜',
+    '揽':'攬', '揾':'搵', '揿':'撳', '搀':'攙', '搁':'擱', '搂':'摟', '搄':'揯', '搅':'攪', '携':'攜', '摄':'攝',
+    '摅':'攄', '摆':'擺', '摇':'搖', '摈':'擯', '摊':'攤', '撄':'攖', '撑':'撐', '撵':'攆', '撷':'擷', '撸':'擼',
+    '撺':'攛', '擜':'㩵', '擞':'擻', '攒':'攢', '敌':'敵', '敚':'敓', '敛':'斂', '敩':'斆', '数':'數', '斋':'齋',
+    '斓':'斕', '斗':'鬥', '斩':'斬', '断':'斷', '无':'無', '旧':'舊', '时':'時', '旷':'曠', '旸':'暘', '昙':'曇',
+    '昵':'暱', '昼':'晝', '昽':'曨', '显':'顯', '晋':'晉', '晒':'曬', '晓':'曉', '晔':'曄', '晕':'暈', '晖':'暉',
+    '暂':'暫', '暅':'𣈶', '暧':'曖', '术':'術', '朴':'樸', '机':'機', '杀':'殺', '杂':'雜', '权':'權', '杠':'槓',
+    '条':'條', '来':'來', '杨':'楊', '杩':'榪', '杰':'傑', '极':'極', '构':'構', '枞':'樅', '枢':'樞', '枣':'棗',
+    '枥':'櫪', '枧':'梘', '枨':'棖', '枪':'槍', '枫':'楓', '枭':'梟', '柜':'櫃', '柠':'檸', '柽':'檉', '栀':'梔',
+    '栅':'柵', '标':'標', '栈':'棧', '栉':'櫛', '栊':'櫳', '栋':'棟', '栌':'櫨', '栎':'櫟', '栏':'欄', '树':'樹',
+    '栖':'棲', '样':'樣', '栾':'欒', '桠':'椏', '桡':'橈', '桢':'楨', '档':'檔', '桤':'榿', '桥':'橋', '桦':'樺',
+    '桧':'檜', '桨':'槳', '桩':'樁', '桪':'樳', '梦':'夢', '梼':'檮', '梾':'棶', '梿':'槤', '检':'檢', '棁':'梲',
+    '棂':'欞', '棱':'稜', '椁':'槨', '椝':'槼', '椟':'櫝', '椠':'槧', '椢':'槶', '椤':'欏', '椫':'樿', '椭':'橢',
+    '椮':'槮', '楼':'樓', '榄':'欖', '榅':'榲', '榇':'櫬', '榈':'櫚', '榉':'櫸', '榝':'樧', '槚':'檟', '槛':'檻',
+    '槟':'檳', '槠':'櫧', '横':'橫', '樯':'檣', '樱':'櫻', '橥':'櫫', '橱':'櫥', '橹':'櫓', '橼':'櫞', '檩':'檁',
+    '欢':'歡', '欤':'歟', '欧':'歐', '歼':'殲', '殁':'歿', '殇':'殤', '残':'殘', '殒':'殞', '殓':'殮', '殚':'殫',
+    '殡':'殯', '殴':'毆', '毁':'毀', '毂':'轂', '毕':'畢', '毙':'斃', '毡':'氈', '毵':'毿', '毶':'𣯶', '氇':'氌',
+    '气':'氣', '氢':'氫', '氩':'氬', '氲':'氳', '汇':'匯', '汉':'漢', '汤':'湯', '汹':'洶', '沄':'澐', '沟':'溝',
+    '没':'沒', '沣':'灃', '沤':'漚', '沥':'瀝', '沦':'淪', '沧':'滄', '沨':'渢', '沩':'溈', '沪':'滬', '泞':'濘',
+    '泪':'淚', '泶':'澩', '泷':'瀧', '泸':'瀘', '泺':'濼', '泻':'瀉', '泼':'潑', '泽':'澤', '泾':'涇', '洁':'潔',
+    '洒':'灑', '洼':'窪', '浃':'浹', '浅':'淺', '浆':'漿', '浇':'澆', '浈':'湞', '浉':'溮', '浊':'濁', '测':'測',
+    '浍':'澮', '济':'濟', '浏':'瀏', '浐':'滻', '浑':'渾', '浒':'滸', '浓':'濃', '浔':'潯', '浕':'濜', '涂':'塗',
+    '涌':'湧', '涚':'涗', '涛':'濤', '涝':'澇', '涞':'淶', '涟':'漣', '涠':'潿', '涡':'渦', '涢':'溳', '涣':'渙',
+    '涤':'滌', '润':'潤', '涧':'澗', '涨':'漲', '涩':'澀', '淀':'澱', '渊':'淵', '渌':'淥', '渍':'漬', '渎':'瀆',
+    '渐':'漸', '渑':'澠', '渔':'漁', '渖':'瀋', '渗':'滲', '温':'溫', '游':'遊', '湾':'灣', '湿':'溼', '溁':'濚',
+    '溃':'潰', '溅':'濺', '溆':'漵', '溇':'漊', '滗':'潷', '滚':'滾', '滞':'滯', '滟':'灩', '滠':'灄', '满':'滿',
+    '滢':'瀅', '滤':'濾', '滥':'濫', '滦':'灤', '滨':'濱', '滩':'灘', '滪':'澦', '潆':'瀠', '潇':'瀟', '潋':'瀲',
+    '潍':'濰', '潜':'潛', '潴':'瀦', '澛':'瀂', '澜':'瀾', '濑':'瀨', '濒':'瀕', '灏':'灝', '灭':'滅', '灯':'燈',
+    '灵':'靈', '灾':'災', '灿':'燦', '炀':'煬', '炉':'爐', '炖':'燉', '炜':'煒', '炝':'熗', '点':'點', '炼':'煉',
+    '炽':'熾', '烁':'爍', '烂':'爛', '烃':'烴', '烛':'燭', '烟':'煙', '烦':'煩', '烧':'燒', '烨':'燁', '烩':'燴',
+    '烫':'燙', '烬':'燼', '热':'熱', '焕':'煥', '焖':'燜', '焘':'燾', '煴':'熅', '熏':'燻', '爱':'愛', '爷':'爺',
+    '牍':'牘', '牦':'犛', '牵':'牽', '牺':'犧', '犊':'犢', '状':'狀', '犷':'獷', '犸':'獁', '犹':'猶', '狈':'狽',
+    '狝':'獮', '狞':'獰', '独':'獨', '狭':'狹', '狮':'獅', '狯':'獪', '狰':'猙', '狱':'獄', '狲':'猻', '猃':'獫',
+    '猎':'獵', '猕':'獼', '猡':'玀', '猪':'豬', '猫':'貓', '猬':'蝟', '献':'獻', '獭':'獺', '玑':'璣', '玙':'璵',
+    '玚':'瑒', '玛':'瑪', '玮':'瑋', '环':'環', '现':'現', '玱':'瑲', '玺':'璽', '珐':'琺', '珑':'瓏', '珰':'璫',
+    '珲':'琿', '琎':'璡', '琏':'璉', '琐':'瑣', '琼':'瓊', '瑶':'瑤', '瑷':'璦', '瑸':'璸', '璎':'瓔', '瓒':'瓚',
+    '瓮':'甕', '瓯':'甌', '电':'電', '画':'畫', '畅':'暢', '畴':'疇', '疖':'癤', '疗':'療', '疟':'瘧', '疠':'癘',
+    '疡':'瘍', '疬':'癧', '疭':'瘲', '疮':'瘡', '疯':'瘋', '疱':'皰', '疴':'痾', '痈':'癰', '痉':'痙', '痒':'癢',
+    '痖':'瘂', '痨':'癆', '痪':'瘓', '痫':'癇', '瘅':'癉', '瘆':'瘮', '瘗':'瘞', '瘘':'瘻', '瘪':'癟', '瘫':'癱',
+    '瘾':'癮', '瘿':'癭', '癞':'癩', '癣':'癬', '癫':'癲', '皑':'皚', '皱':'皺', '皲':'皸', '盏':'盞', '盐':'鹽',
+    '监':'監', '盖':'蓋', '盗':'盜', '盘':'盤', '眍':'瞘', '眦':'眥', '眬':'矓', '睁':'睜', '睐':'睞', '睑':'瞼',
+    '瞆':'瞶', '瞒':'瞞', '瞩':'矚', '矫':'矯', '矶':'磯', '矾':'礬', '矿':'礦', '砀':'碭', '码':'碼', '砖':'磚',
+    '砗':'硨', '砚':'硯', '砜':'碸', '砺':'礪', '砻':'礱', '砾':'礫', '础':'礎', '硁':'硜', '硕':'碩', '硖':'硤',
+    '硗':'磽', '硙':'磑', '硚':'礄', '确':'確', '硵':'磠', '碍':'礙', '碛':'磧', '碜':'磣', '碱':'鹼', '礼':'禮',
+    '祃':'禡', '祎':'禕', '祢':'禰', '祯':'禎', '祷':'禱', '祸':'禍', '禀':'稟', '禄':'祿', '禅':'禪', '离':'離',
+    '秃':'禿', '秆':'稈', '种':'種', '秘':'祕', '积':'積', '称':'稱', '秽':'穢', '秾':'穠', '稆':'穭', '税':'稅',
+    '稣':'穌', '稳':'穩', '穑':'穡', '穞':'穭', '穷':'窮', '窃':'竊', '窍':'竅', '窎':'窵', '窑':'窯', '窜':'竄',
+    '窝':'窩', '窥':'窺', '窦':'竇', '窭':'窶', '竖':'豎', '竞':'競', '笃':'篤', '笋':'筍', '笔':'筆', '笕':'筧',
+    '笺':'箋', '笼':'籠', '笾':'籩', '筑':'築', '筚':'篳', '筛':'篩', '筜':'簹', '筝':'箏', '筹':'籌', '筼':'篔',
+    '签':'籤', '筿':'篠', '简':'簡', '箓':'籙', '箦':'簀', '箧':'篋', '箨':'籜', '箩':'籮', '箪':'簞', '箫':'簫',
+    '篑':'簣', '篓':'簍', '篮':'籃', '篯':'籛', '篱':'籬', '簖':'籪', '籁':'籟', '籴':'糴', '类':'類', '籼':'秈',
+    '粜':'糶', '粝':'糲', '粤':'粵', '粪':'糞', '粮':'糧', '糁':'糝', '糇':'餱', '糍':'餈', '紧':'緊', '絷':'縶',
+    '緼':'縕', '縆':'緪', '纟':'糹', '纠':'糾', '纡':'紆', '红':'紅', '纣':'紂', '纤':'纖', '纥':'紇', '约':'約',
+    '级':'級', '纨':'紈', '纩':'纊', '纪':'紀', '纫':'紉', '纬':'緯', '纭':'紜', '纮':'紘', '纯':'純', '纰':'紕',
+    '纱':'紗', '纲':'綱', '纳':'納', '纴':'紝', '纵':'縱', '纶':'綸', '纷':'紛', '纸':'紙', '纹':'紋', '纺':'紡',
+    '纻':'紵', '纼':'紖', '纽':'紐', '纾':'紓', '线':'線', '绀':'紺', '绁':'紲', '绂':'紱', '练':'練', '组':'組',
+    '绅':'紳', '细':'細', '织':'織', '终':'終', '绉':'縐', '绊':'絆', '绋':'紼', '绌':'絀', '绍':'紹', '绎':'繹',
+    '经':'經', '绐':'紿', '绑':'綁', '绒':'絨', '结':'結', '绔':'絝', '绕':'繞', '绖':'絰', '绗':'絎', '绘':'繪',
+    '给':'給', '绚':'絢', '绛':'絳', '络':'絡', '绝':'絕', '绞':'絞', '统':'統', '绠':'綆', '绡':'綃', '绢':'絹',
+    '绣':'繡', '绤':'綌', '绥':'綏', '绦':'絛', '继':'繼', '绨':'綈', '绩':'績', '绪':'緒', '绫':'綾', '绬':'緓',
+    '续':'續', '绮':'綺', '绯':'緋', '绰':'綽', '绱':'鞝', '绲':'緄', '绳':'繩', '维':'維', '绵':'綿', '绶':'綬',
+    '绷':'繃', '绸':'綢', '绹':'綯', '绺':'綹', '绻':'綣', '综':'綜', '绽':'綻', '绾':'綰', '绿':'綠', '缀':'綴',
+    '缁':'緇', '缂':'緙', '缃':'緗', '缄':'緘', '缅':'緬', '缆':'纜', '缇':'緹', '缈':'緲', '缉':'緝', '缊':'縕',
+    '缋':'繢', '缌':'緦', '缍':'綞', '缎':'緞', '缏':'緶', '缐':'線', '缑':'緱', '缒':'縋', '缓':'緩', '缔':'締',
+    '缕':'縷', '编':'編', '缗':'緡', '缘':'緣', '缙':'縉', '缚':'縛', '缛':'縟', '缜':'縝', '缝':'縫', '缞':'縗',
+    '缟':'縞', '缠':'纏', '缡':'縭', '缢':'縊', '缣':'縑', '缤':'繽', '缥':'縹', '缦':'縵', '缧':'縲', '缨':'纓',
+    '缩':'縮', '缪':'繆', '缫':'繅', '缬':'纈', '缭':'繚', '缮':'繕', '缯':'繒', '缰':'韁', '缱':'繾', '缲':'繰',
+    '缳':'繯', '缴':'繳', '缵':'纘', '罂':'罌', '网':'網', '罗':'羅', '罚':'罰', '罢':'罷', '罴':'羆', '羁':'羈',
+    '羟':'羥', '羡':'羨', '翘':'翹', '翙':'翽', '翚':'翬', '耢':'耮', '耧':'耬', '耸':'聳', '耻':'恥', '聂':'聶',
+    '聋':'聾', '职':'職', '聍':'聹', '联':'聯', '聩':'聵', '聪':'聰', '肃':'肅', '肠':'腸', '肤':'膚', '肮':'骯',
+    '肴':'餚', '肾':'腎', '肿':'腫', '胀':'脹', '胁':'脅', '胆':'膽', '胜':'勝', '胧':'朧', '胨':'腖', '胪':'臚',
+    '胫':'脛', '胶':'膠', '脉':'脈', '脍':'膾', '脏':'髒', '脐':'臍', '脑':'腦', '脓':'膿', '脔':'臠', '脚':'腳',
+    '脱':'脫', '脶':'腡', '脸':'臉', '腊':'臘', '腌':'醃', '腘':'膕', '腭':'顎', '腻':'膩', '腼':'靦', '腽':'膃',
+    '腾':'騰', '膑':'臏', '膻':'羶', '臜':'臢', '舆':'輿', '舣':'艤', '舰':'艦', '舱':'艙', '舻':'艫', '艰':'艱',
+    '艳':'豔', '艺':'藝', '节':'節', '芈':'羋', '芗':'薌', '芜':'蕪', '芦':'蘆', '苁':'蓯', '苇':'葦', '苈':'藶',
+    '苋':'莧', '苌':'萇', '苍':'蒼', '苎':'苧', '苏':'蘇', '苧':'薴', '苹':'蘋', '范':'範', '茎':'莖', '茏':'蘢',
+    '茑':'蔦', '茔':'塋', '茕':'煢', '茧':'繭', '荆':'荊', '荐':'薦', '荙':'薘', '荚':'莢', '荛':'蕘', '荜':'蓽',
+    '荝':'萴', '荞':'蕎', '荟':'薈', '荠':'薺', '荡':'蕩', '荣':'榮', '荤':'葷', '荥':'滎', '荦':'犖', '荧':'熒',
+    '荨':'蕁', '荩':'藎', '荪':'蓀', '荫':'蔭', '荬':'蕒', '荭':'葒', '荮':'葤', '药':'藥', '莅':'蒞', '莱':'萊',
+    '莲':'蓮', '莳':'蒔', '莴':'萵', '莶':'薟', '获':'獲', '莸':'蕕', '莹':'瑩', '莺':'鶯', '莼':'蓴', '萚':'蘀',
+    '萝':'蘿', '萤':'螢', '营':'營', '萦':'縈', '萧':'蕭', '萨':'薩', '葱':'蔥', '蒀':'蒕', '蒇':'蕆', '蒉':'蕢',
+    '蒋':'蔣', '蒌':'蔞', '蒏':'醟', '蓝':'藍', '蓟':'薊', '蓠':'蘺', '蓣':'蕷', '蓥':'鎣', '蓦':'驀', '蔂':'虆',
+    '蔷':'薔', '蔹':'蘞', '蔺':'藺', '蔼':'藹', '蕰':'薀', '蕲':'蘄', '蕴':'蘊', '薮':'藪', '藓':'蘚', '藴':'蘊',
+    '蘖':'櫱', '虏':'虜', '虑':'慮', '虚':'虛', '虫':'蟲', '虬':'虯', '虮':'蟣', '虱':'蝨', '虽':'雖', '虾':'蝦',
+    '虿':'蠆', '蚀':'蝕', '蚁':'蟻', '蚂':'螞', '蚃':'蠁', '蚕':'蠶', '蚝':'蠔', '蚬':'蜆', '蛊':'蠱', '蛎':'蠣',
+    '蛏':'蟶', '蛮':'蠻', '蛰':'蟄', '蛱':'蛺', '蛲':'蟯', '蛳':'螄', '蛴':'蠐', '蜕':'蛻', '蜗':'蝸', '蜡':'蠟',
+    '蝇':'蠅', '蝈':'蟈', '蝉':'蟬', '蝎':'蠍', '蝼':'螻', '蝾':'蠑', '螀':'螿', '螨':'蟎', '蟏':'蠨', '衅':'釁',
+    '衔':'銜', '补':'補', '衬':'襯', '衮':'袞', '袄':'襖', '袅':'嫋', '袆':'褘', '袜':'襪', '袭':'襲', '袯':'襏',
+    '装':'裝', '裆':'襠', '裈':'褌', '裢':'褳', '裣':'襝', '裤':'褲', '裥':'襉', '褛':'褸', '褴':'襤', '襕':'襴',
+    '见':'見', '观':'觀', '觃':'覎', '规':'規', '觅':'覓', '视':'視', '觇':'覘', '览':'覽', '觉':'覺', '觊':'覬',
+    '觋':'覡', '觌':'覿', '觍':'覥', '觎':'覦', '觏':'覯', '觐':'覲', '觑':'覷', '觞':'觴', '触':'觸', '觯':'觶',
+    '訚':'誾', '詟':'讋', '誉':'譽', '誊':'謄', '讠':'訁', '计':'計', '订':'訂', '讣':'訃', '认':'認', '讥':'譏',
+    '讦':'訐', '讧':'訌', '讨':'討', '让':'讓', '讪':'訕', '讫':'訖', '讬':'託', '训':'訓', '议':'議', '讯':'訊',
+    '记':'記', '讱':'訒', '讲':'講', '讳':'諱', '讴':'謳', '讵':'詎', '讶':'訝', '讷':'訥', '许':'許', '讹':'訛',
+    '论':'論', '讻':'訩', '讼':'訟', '讽':'諷', '设':'設', '访':'訪', '诀':'訣', '证':'證', '诂':'詁', '诃':'訶',
+    '评':'評', '诅':'詛', '识':'識', '诇':'詗', '诈':'詐', '诉':'訴', '诊':'診', '诋':'詆', '诌':'謅', '词':'詞',
+    '诎':'詘', '诏':'詔', '诐':'詖', '译':'譯', '诒':'詒', '诓':'誆', '诔':'誄', '试':'試', '诖':'詿', '诗':'詩',
+    '诘':'詰', '诙':'詼', '诚':'誠', '诛':'誅', '诜':'詵', '话':'話', '诞':'誕', '诟':'詬', '诠':'詮', '诡':'詭',
+    '询':'詢', '诣':'詣', '诤':'諍', '该':'該', '详':'詳', '诧':'詫', '诨':'諢', '诩':'詡', '诪':'譸', '诫':'誡',
+    '诬':'誣', '语':'語', '诮':'誚', '误':'誤', '诰':'誥', '诱':'誘', '诲':'誨', '诳':'誑', '说':'說', '诵':'誦',
+    '诶':'誒', '请':'請', '诸':'諸', '诹':'諏', '诺':'諾', '读':'讀', '诼':'諑', '诽':'誹', '课':'課', '诿':'諉',
+    '谀':'諛', '谁':'誰', '谂':'諗', '调':'調', '谄':'諂', '谅':'諒', '谆':'諄', '谇':'誶', '谈':'談', '谉':'讅',
+    '谊':'誼', '谋':'謀', '谌':'諶', '谍':'諜', '谎':'謊', '谏':'諫', '谐':'諧', '谑':'謔', '谒':'謁', '谓':'謂',
+    '谔':'諤', '谕':'諭', '谖':'諼', '谗':'讒', '谘':'諮', '谙':'諳', '谚':'諺', '谛':'諦', '谜':'謎', '谝':'諞',
+    '谞':'諝', '谟':'謨', '谠':'讜', '谡':'謖', '谢':'謝', '谣':'謠', '谤':'謗', '谥':'諡', '谦':'謙', '谧':'謐',
+    '谨':'謹', '谩':'謾', '谪':'謫', '谫':'譾', '谬':'謬', '谭':'譚', '谮':'譖', '谯':'譙', '谰':'讕', '谱':'譜',
+    '谲':'譎', '谳':'讞', '谴':'譴', '谵':'譫', '谶':'讖', '豮':'豶', '贝':'貝', '贞':'貞', '负':'負', '贠':'貟',
+    '贡':'貢', '财':'財', '责':'責', '贤':'賢', '败':'敗', '账':'賬', '货':'貨', '质':'質', '贩':'販', '贪':'貪',
+    '贫':'貧', '贬':'貶', '购':'購', '贮':'貯', '贯':'貫', '贰':'貳', '贱':'賤', '贲':'賁', '贳':'貰', '贴':'貼',
+    '贵':'貴', '贶':'貺', '贷':'貸', '贸':'貿', '费':'費', '贺':'賀', '贻':'貽', '贼':'賊', '贽':'贄', '贾':'賈',
+    '贿':'賄', '赀':'貲', '赁':'賃', '赂':'賂', '赃':'贓', '资':'資', '赅':'賅', '赆':'贐', '赇':'賕', '赈':'賑',
+    '赉':'賚', '赊':'賒', '赋':'賦', '赌':'賭', '赍':'齎', '赎':'贖', '赏':'賞', '赐':'賜', '赑':'贔', '赒':'賙',
+    '赓':'賡', '赔':'賠', '赕':'賧', '赖':'賴', '赗':'賵', '赘':'贅', '赙':'賻', '赚':'賺', '赛':'賽', '赜':'賾',
+    '赝':'贗', '赞':'贊', '赟':'贇', '赠':'贈', '赡':'贍', '赢':'贏', '赣':'贛', '赪':'赬', '赵':'趙', '赶':'趕',
+    '趋':'趨', '趱':'趲', '趸':'躉', '跃':'躍', '跄':'蹌', '跖':'蹠', '跞':'躒', '践':'踐', '跶':'躂', '跷':'蹺',
+    '跸':'蹕', '跹':'躚', '跻':'躋', '踌':'躊', '踪':'蹤', '踬':'躓', '踯':'躑', '蹑':'躡', '蹒':'蹣', '蹰':'躕',
+    '蹿':'躥', '躏':'躪', '躜':'躦', '躯':'軀', '輼':'轀', '车':'車', '轧':'軋', '轨':'軌', '轩':'軒', '轪':'軑',
+    '轫':'軔', '转':'轉', '轭':'軛', '轮':'輪', '软':'軟', '轰':'轟', '轱':'軲', '轲':'軻', '轳':'轤', '轴':'軸',
+    '轵':'軹', '轶':'軼', '轷':'軤', '轸':'軫', '轹':'轢', '轺':'軺', '轻':'輕', '轼':'軾', '载':'載', '轾':'輊',
+    '轿':'轎', '辀':'輈', '辁':'輇', '辂':'輅', '较':'較', '辄':'輒', '辅':'輔', '辆':'輛', '辇':'輦', '辈':'輩',
+    '辉':'輝', '辊':'輥', '辋':'輞', '辌':'輬', '辍':'輟', '辎':'輜', '辏':'輳', '辐':'輻', '辑':'輯', '辒':'轀',
+    '输':'輸', '辔':'轡', '辕':'轅', '辖':'轄', '辗':'輾', '辘':'轆', '辙':'轍', '辚':'轔', '辞':'辭', '辟':'闢',
+    '辩':'辯', '辫':'辮', '边':'邊', '辽':'遼', '达':'達', '迁':'遷', '过':'過', '迈':'邁', '运':'運', '还':'還',
+    '这':'這', '进':'進', '远':'遠', '违':'違', '连':'連', '迟':'遲', '迩':'邇', '迳':'逕', '迹':'跡', '适':'適',
+    '选':'選', '逊':'遜', '递':'遞', '逦':'邐', '逻':'邏', '遗':'遺', '遥':'遙', '邓':'鄧', '邝':'鄺', '邬':'鄔',
+    '邮':'郵', '邹':'鄒', '邺':'鄴', '邻':'鄰', '郁':'鬱', '郏':'郟', '郐':'鄶', '郑':'鄭', '郓':'鄆', '郦':'酈',
+    '郧':'鄖', '郸':'鄲', '酂':'酇', '酝':'醞', '酦':'醱', '酱':'醬', '酽':'釅', '酾':'釃', '酿':'釀', '醖':'醞',
+    '采':'採', '释':'釋', '里':'裡', '鉴':'鑑', '銮':'鑾', '錾':'鏨', '钅':'釒', '钆':'釓', '钇':'釔', '针':'針',
+    '钉':'釘', '钊':'釗', '钋':'釙', '钌':'釕', '钍':'釷', '钎':'釺', '钏':'釧', '钐':'釤', '钑':'鈒', '钒':'釩',
+    '钓':'釣', '钔':'鍆', '钕':'釹', '钖':'鍚', '钗':'釵', '钘':'鈃', '钙':'鈣', '钚':'鈈', '钛':'鈦', '钜':'鉅',
+    '钝':'鈍', '钞':'鈔', '钟':'鍾', '钠':'鈉', '钡':'鋇', '钢':'鋼', '钣':'鈑', '钤':'鈐', '钥':'鑰', '钦':'欽',
+    '钧':'鈞', '钨':'鎢', '钩':'鉤', '钪':'鈧', '钫':'鈁', '钬':'鈥', '钭':'鈄', '钮':'鈕', '钯':'鈀', '钰':'鈺',
+    '钱':'錢', '钲':'鉦', '钳':'鉗', '钴':'鈷', '钵':'缽', '钶':'鈳', '钷':'鉕', '钸':'鈽', '钹':'鈸', '钺':'鉞',
+    '钻':'鑽', '钼':'鉬', '钽':'鉭', '钾':'鉀', '钿':'鈿', '铀':'鈾', '铁':'鐵', '铂':'鉑', '铃':'鈴', '铄':'鑠',
+    '铅':'鉛', '铆':'鉚', '铇':'鉋', '铈':'鈰', '铉':'鉉', '铊':'鉈', '铋':'鉍', '铌':'鈮', '铍':'鈹', '铎':'鐸',
+    '铏':'鉶', '铐':'銬', '铑':'銠', '铒':'鉺', '铓':'鋩', '铔':'錏', '铕':'銪', '铖':'鋮', '铗':'鋏', '铘':'鋣',
+    '铙':'鐃', '铚':'銍', '铛':'鐺', '铜':'銅', '铝':'鋁', '铞':'銱', '铟':'銦', '铠':'鎧', '铡':'鍘', '铢':'銖',
+    '铣':'銑', '铤':'鋌', '铥':'銩', '铦':'銛', '铧':'鏵', '铨':'銓', '铩':'鎩', '铪':'鉿', '铫':'銚', '铬':'鉻',
+    '铭':'銘', '铮':'錚', '铯':'銫', '铰':'鉸', '铱':'銥', '铲':'鏟', '铳':'銃', '铴':'鐋', '铵':'銨', '银':'銀',
+    '铷':'銣', '铸':'鑄', '铹':'鐒', '铺':'鋪', '铻':'鋙', '铼':'錸', '铽':'鋱', '链':'鏈', '铿':'鏗', '销':'銷',
+    '锁':'鎖', '锂':'鋰', '锃':'鋥', '锄':'鋤', '锅':'鍋', '锆':'鋯', '锇':'鋨', '锈':'鏽', '锉':'銼', '锊':'鋝',
+    '锋':'鋒', '锌':'鋅', '锍':'鋶', '锎':'鐦', '锏':'鐧', '锐':'銳', '锑':'銻', '锒':'鋃', '锓':'鋟', '锔':'鋦',
+    '锕':'錒', '锖':'錆', '锗':'鍺', '锘':'鍩', '错':'錯', '锚':'錨', '锛':'錛', '锜':'錡', '锝':'鍀', '锞':'錁',
+    '锟':'錕', '锠':'錩', '锡':'錫', '锢':'錮', '锣':'鑼', '锤':'錘', '锥':'錐', '锦':'錦', '锧':'鑕', '锨':'鍁',
+    '锩':'錈', '锪':'鍃', '锫':'錇', '锬':'錟', '锭':'錠', '键':'鍵', '锯':'鋸', '锰':'錳', '锱':'錙', '锲':'鍥',
+    '锳':'鍈', '锴':'鍇', '锵':'鏘', '锶':'鍶', '锷':'鍔', '锸':'鍤', '锹':'鍬', '锺':'鍾', '锻':'鍛', '锼':'鎪',
+    '锽':'鍠', '锾':'鍰', '锿':'鎄', '镀':'鍍', '镁':'鎂', '镂':'鏤', '镃':'鎡', '镄':'鐨', '镅':'鎇', '镆':'鏌',
+    '镇':'鎮', '镈':'鎛', '镉':'鎘', '镊':'鑷', '镋':'钂', '镌':'鐫', '镍':'鎳', '镎':'鎿', '镏':'鎦', '镐':'鎬',
+    '镑':'鎊', '镒':'鎰', '镓':'鎵', '镔':'鑌', '镕':'鎔', '镖':'鏢', '镗':'鏜', '镘':'鏝', '镙':'鏍', '镚':'鏰',
+    '镛':'鏞', '镜':'鏡', '镝':'鏑', '镞':'鏃', '镟':'鏇', '镠':'鏐', '镡':'鐔', '镢':'钁', '镣':'鐐', '镤':'鏷',
+    '镥':'鑥', '镦':'鐓', '镧':'鑭', '镨':'鐠', '镩':'鑹', '镪':'鏹', '镫':'鐙', '镬':'鑊', '镭':'鐳', '镮':'鐶',
+    '镯':'鐲', '镰':'鐮', '镱':'鐿', '镲':'鑔', '镳':'鑣', '镴':'鑞', '镵':'鑱', '镶':'鑲', '长':'長', '门':'門',
+    '闩':'閂', '闪':'閃', '闫':'閆', '闬':'閈', '闭':'閉', '问':'問', '闯':'闖', '闰':'閏', '闱':'闈', '闲':'閒',
+    '闳':'閎', '间':'間', '闵':'閔', '闶':'閌', '闷':'悶', '闸':'閘', '闹':'鬧', '闺':'閨', '闻':'聞', '闼':'闥',
+    '闽':'閩', '闾':'閭', '闿':'闓', '阀':'閥', '阁':'閣', '阂':'閡', '阃':'閫', '阄':'鬮', '阅':'閱', '阆':'閬',
+    '阇':'闍', '阈':'閾', '阉':'閹', '阊':'閶', '阋':'鬩', '阌':'閿', '阍':'閽', '阎':'閻', '阏':'閼', '阐':'闡',
+    '阑':'闌', '阒':'闃', '阓':'闠', '阔':'闊', '阕':'闋', '阖':'闔', '阗':'闐', '阘':'闒', '阙':'闕', '阚':'闞',
+    '阛':'闤', '队':'隊', '阳':'陽', '阴':'陰', '阵':'陣', '阶':'階', '际':'際', '陆':'陸', '陇':'隴', '陈':'陳',
+    '陉':'陘', '陕':'陝', '陦':'隯', '陧':'隉', '陨':'隕', '险':'險', '随':'隨', '隐':'隱', '隶':'隸', '隽':'雋',
+    '难':'難', '雇':'僱', '雏':'雛', '雠':'讎', '雳':'靂', '雾':'霧', '霁':'霽', '霉':'黴', '霡':'霢', '霭':'靄',
+    '靓':'靚', '靔':'靝', '静':'靜', '靥':'靨', '鞑':'韃', '鞒':'鞽', '鞯':'韉', '鞲':'韝', '韦':'韋', '韧':'韌',
+    '韨':'韍', '韩':'韓', '韪':'韙', '韫':'韞', '韬':'韜', '韵':'韻', '页':'頁', '顶':'頂', '顷':'頃', '顸':'頇',
+    '项':'項', '顺':'順', '须':'須', '顼':'頊', '顽':'頑', '顾':'顧', '顿':'頓', '颀':'頎', '颁':'頒', '颂':'頌',
+    '颃':'頏', '预':'預', '颅':'顱', '领':'領', '颇':'頗', '颈':'頸', '颉':'頡', '颊':'頰', '颋':'頲', '颌':'頜',
+    '颍':'潁', '颎':'熲', '颏':'頦', '颐':'頤', '频':'頻', '颒':'頮', '颓':'頹', '颔':'頷', '颕':'頴', '颖':'穎',
+    '颗':'顆', '题':'題', '颙':'顒', '颚':'顎', '颛':'顓', '颜':'顏', '额':'額', '颞':'顳', '颟':'顢', '颠':'顛',
+    '颡':'顙', '颢':'顥', '颣':'纇', '颤':'顫', '颥':'顬', '颦':'顰', '颧':'顴', '风':'風', '飏':'颺', '飐':'颭',
+    '飑':'颮', '飒':'颯', '飓':'颶', '飔':'颸', '飕':'颼', '飖':'颻', '飗':'飀', '飘':'飄', '飙':'飆', '飚':'飈',
+    '飞':'飛', '飨':'饗', '餍':'饜', '饣':'飠', '饤':'飣', '饥':'飢', '饦':'飥', '饧':'餳', '饨':'飩', '饩':'餼',
+    '饪':'飪', '饫':'飫', '饬':'飭', '饭':'飯', '饮':'飲', '饯':'餞', '饰':'飾', '饱':'飽', '饲':'飼', '饳':'飿',
+    '饴':'飴', '饵':'餌', '饶':'饒', '饷':'餉', '饸':'餄', '饹':'餎', '饺':'餃', '饻':'餏', '饼':'餅', '饽':'餑',
+    '饾':'餖', '饿':'餓', '馀':'餘', '馁':'餒', '馂':'餕', '馃':'餜', '馄':'餛', '馅':'餡', '馆':'館', '馇':'餷',
+    '馈':'饋', '馉':'餶', '馊':'餿', '馋':'饞', '馌':'饁', '馍':'饃', '馎':'餺', '馏':'餾', '馐':'饈', '馑':'饉',
+    '馒':'饅', '馓':'饊', '馔':'饌', '馕':'饢', '马':'馬', '驭':'馭', '驮':'馱', '驯':'馴', '驰':'馳', '驱':'驅',
+    '驲':'馹', '驳':'駁', '驴':'驢', '驵':'駔', '驶':'駛', '驷':'駟', '驸':'駙', '驹':'駒', '驺':'騶', '驻':'駐',
+    '驼':'駝', '驽':'駑', '驾':'駕', '驿':'驛', '骀':'駘', '骁':'驍', '骂':'罵', '骃':'駰', '骄':'驕', '骅':'驊',
+    '骆':'駱', '骇':'駭', '骈':'駢', '骉':'驫', '骊':'驪', '骋':'騁', '验':'驗', '骍':'騂', '骎':'駸', '骏':'駿',
+    '骐':'騏', '骑':'騎', '骒':'騍', '骓':'騅', '骔':'騌', '骕':'驌', '骖':'驂', '骗':'騙', '骘':'騭', '骙':'騤',
+    '骚':'騷', '骛':'騖', '骜':'驁', '骝':'騮', '骞':'騫', '骟':'騸', '骠':'驃', '骡':'騾', '骢':'驄', '骣':'驏',
+    '骤':'驟', '骥':'驥', '骦':'驦', '骧':'驤', '髅':'髏', '髋':'髖', '髌':'髕', '鬓':'鬢', '鬶':'鬹', '魇':'魘',
+    '魉':'魎', '鱼':'魚', '鱽':'魛', '鱾':'魢', '鱿':'魷', '鲀':'魨', '鲁':'魯', '鲂':'魴', '鲃':'䰾', '鲄':'魺',
+    '鲅':'鮁', '鲆':'鮃', '鲇':'鯰', '鲈':'鱸', '鲉':'鮋', '鲊':'鮓', '鲋':'鮒', '鲌':'鮊', '鲍':'鮑', '鲎':'鱟',
+    '鲏':'鮍', '鲐':'鮐', '鲑':'鮭', '鲒':'鮚', '鲓':'鮳', '鲔':'鮪', '鲕':'鮞', '鲖':'鮦', '鲗':'鰂', '鲘':'鮜',
+    '鲙':'鱠', '鲚':'鱭', '鲛':'鮫', '鲜':'鮮', '鲝':'鮺', '鲞':'鯗', '鲟':'鱘', '鲠':'鯁', '鲡':'鱺', '鲢':'鰱',
+    '鲣':'鰹', '鲤':'鯉', '鲥':'鰣', '鲦':'鰷', '鲧':'鯀', '鲨':'鯊', '鲩':'鯇', '鲪':'鮶', '鲫':'鯽', '鲬':'鯒',
+    '鲭':'鯖', '鲮':'鯪', '鲯':'鯕', '鲰':'鯫', '鲱':'鯡', '鲲':'鯤', '鲳':'鯧', '鲴':'鯝', '鲵':'鯢', '鲶':'鯰',
+    '鲷':'鯛', '鲸':'鯨', '鲹':'鰺', '鲺':'鯴', '鲻':'鯔', '鲼':'鱝', '鲽':'鰈', '鲾':'鰏', '鲿':'鱨', '鳀':'鯷',
+    '鳁':'鰮', '鳂':'鰃', '鳃':'鰓', '鳄':'鱷', '鳅':'鰍', '鳆':'鰒', '鳇':'鰉', '鳈':'鰁', '鳉':'鱂', '鳊':'鯿',
+    '鳋':'鰠', '鳌':'鰲', '鳍':'鰭', '鳎':'鰨', '鳏':'鰥', '鳐':'鰩', '鳑':'鰟', '鳒':'鰜', '鳓':'鰳', '鳔':'鰾',
+    '鳕':'鱈', '鳖':'鱉', '鳗':'鰻', '鳘':'鰵', '鳙':'鱅', '鳚':'䲁', '鳛':'鰼', '鳜':'鱖', '鳝':'鱔', '鳞':'鱗',
+    '鳟':'鱒', '鳠':'鱯', '鳡':'鱤', '鳢':'鱧', '鳣':'鱣', '鳤':'䲘', '鸟':'鳥', '鸠':'鳩', '鸡':'雞', '鸢':'鳶',
+    '鸣':'鳴', '鸤':'鳲', '鸥':'鷗', '鸦':'鴉', '鸧':'鶬', '鸨':'鴇', '鸩':'鴆', '鸪':'鴣', '鸫':'鶇', '鸬':'鸕',
+    '鸭':'鴨', '鸮':'鴞', '鸯':'鴦', '鸰':'鴒', '鸱':'鴟', '鸲':'鴝', '鸳':'鴛', '鸴':'鷽', '鸵':'鴕', '鸶':'鷥',
+    '鸷':'鷙', '鸸':'鴯', '鸹':'鴰', '鸺':'鵂', '鸻':'鴴', '鸼':'鵃', '鸽':'鴿', '鸾':'鸞', '鸿':'鴻', '鹀':'鵐',
+    '鹁':'鵓', '鹂':'鸝', '鹃':'鵑', '鹄':'鵠', '鹅':'鵝', '鹆':'鵒', '鹇':'鷳', '鹈':'鵜', '鹉':'鵡', '鹊':'鵲',
+    '鹋':'鶓', '鹌':'鵪', '鹍':'鵾', '鹎':'鵯', '鹏':'鵬', '鹐':'鵮', '鹑':'鶉', '鹒':'鶊', '鹓':'鵷', '鹔':'鷫',
+    '鹕':'鶘', '鹖':'鶡', '鹗':'鶚', '鹘':'鶻', '鹙':'鶖', '鹚':'鷀', '鹛':'鶥', '鹜':'鶩', '鹝':'鷊', '鹞':'鷂',
+    '鹟':'鶲', '鹠':'鶹', '鹡':'鶺', '鹢':'鷁', '鹣':'鶼', '鹤':'鶴', '鹥':'鷖', '鹦':'鸚', '鹧':'鷓', '鹨':'鷚',
+    '鹩':'鷯', '鹪':'鷦', '鹫':'鷲', '鹬':'鷸', '鹭':'鷺', '鹮':'䴉', '鹯':'鸇', '鹰':'鷹', '鹱':'鸌', '鹲':'鸏',
+    '鹳':'鸛', '鹴':'鸘', '鹾':'鹺', '麦':'麥', '麸':'麩', '麹':'麴', '麺':'麵', '麽':'麼', '黄':'黃', '黉':'黌',
+    '黡':'黶', '黩':'黷', '黪':'黲', '黾':'黽', '鼋':'黿', '鼌':'鼂', '鼍':'鼉', '鼹':'鼴', '齐':'齊', '齑':'齏',
+    '齿':'齒', '龀':'齔', '龁':'齕', '龂':'齗', '龃':'齟', '龄':'齡', '龅':'齙', '龆':'齠', '龇':'齜', '龈':'齦',
+    '龉':'齬', '龊':'齪', '龋':'齲', '龌':'齷', '龙':'龍', '龚':'龔', '龛':'龕', '龟':'龜', '鿎':'䃮', '鿏':'䥑',
+    '鿒':'鿓', '鿔':'鎶', '𠀾':'𠁞', '𠆲':'儣', '𠆿':'𠌥', '𠇹':'俓', '𠉂':'㒓', '𠉗':'𠏢', '𠋆':'儭', '𠚳':'𠠎',
+    '𠛅':'剾', '𠛆':'𠞆', '𠛾':'𪟖', '𠡠':'勑', '𠮶':'嗰', '𠯟':'哯', '𠯠':'噅', '𠰱':'㘉', '𠰷':'嚧', '𠱞':'囃',
+    '𠲥':'𡅏', '𠴛':'𡃕', '𠴢':'𡄔', '𠵸':'𡄣', '𠵾':'㗲', '𡋀':'𡓾', '𡋗':'𡑭', '𡋤':'壗', '𡍣':'𡔖', '𡒄':'壈',
+    '𡝠':'㜷', '𡞋':'㜗', '𡞱':'㜢', '𡠟':'孎', '𡥧':'孻', '𡭜':'𡮉', '𡭬':'𡮣', '𡳃':'𡳳', '𡳒':'𦘧', '𡶴':'嵼',
+    '𡸃':'𡽗', '𡺃':'嶈', '𡺄':'嶘', '𢋈':'㢝', '𢗓':'㦛', '𢘙':'𢤱', '𢘝':'𢣚', '𢘞':'𢣭', '𢙏':'愻', '𢙐':'憹',
+    '𢙑':'𢠼', '𢙒':'憢', '𢙓':'懀', '𢛯':'㦎', '𢠁':'懎', '𢢐':'𤢻', '𢧐':'戰', '𢫊':'𢷮', '𢫞':'𢶫', '𢫬':'摋',
+    '𢬍':'擫', '𢬦':'𢹿', '𢭏':'擣', '𢽾':'斅', '𣃁':'斸', '𣆐':'曥', '𣈣':'𣋋', '𣍨':'𦢈', '𣍯':'腪', '𣍰':'脥',
+    '𣎑':'臗', '𣏢':'槫', '𣐕':'桱', '𣐤':'欍', '𣑶':'𣠲', '𣒌':'楇', '𣓿':'橯', '𣔌':'樤', '𣗊':'樠', '𣗋':'欓',
+    '𣗙':'㰙', '𣘐':'㯤', '𣘓':'𣞻', '𣘴':'檭', '𣘷':'𣝕', '𣚚':'欘', '𣞎':'𣠩', '𣨼':'殢', '𣭤':'𣯴', '𣯣':'𣯩',
+    '𣱝':'氭', '𣲗':'湋', '𣲘':'潕', '𣳆':'㵗', '𣶩':'澅', '𣶫':'𣿉', '𣶭':'𪷓', '𣷷':'𤅶', '𣸣':'濆', '𣺼':'灙',
+    '𣺽':'𤁣', '𣽷':'瀃', '𤆡':'熓', '𤆢':'㷍', '𤇃':'爄', '𤇄':'熌', '𤇭':'爖', '𤇹':'熚', '𤈶':'熉', '𤈷':'㷿',
+    '𤊀':'𤒎', '𤊰':'𤓩', '𤋏':'熡', '𤎺':'𤓎', '𤎻':'𤑳', '𤙯':'𤛮', '𤝢':'𤢟', '𤞃':'獩', '𤞤':'玁', '𤠋':'㺏',
+    '𤦀':'瓕', '𤩽':'瓛', '𤳄':'𤳸', '𤶊':'癐', '𤶧':'𤸫', '𤻊':'㿗', '𤽯':'㿧', '𤾀':'皟', '𤿲':'麬', '𥁢':'䀉',
+    '𥅘':'𥌃', '𥅴':'䀹', '𥅿':'𥊝', '𥆧':'瞤', '𥇢':'䁪', '𥎝':'䂎', '𥐟':'礒', '𥐯':'𥖅', '𥐰':'𥕥', '𥐻':'碙',
+    '𥞦':'𥞵', '𥧂':'𥨐', '𥩟':'竚', '𥩺':'𥪂', '𥫣':'籅', '𥬀':'䉙', '𥬞':'籋', '𥬠':'篘', '𥭉':'𥵊', '𥮋':'𥸠',
+    '𥮜':'䉲', '𥮾':'篸', '𥱔':'𥵃', '𥹥':'𥼽', '𥺅':'䊭', '𥺇':'𥽖', '𦈈':'𥿊', '𦈉':'緷', '𦈋':'綇', '𦈌':'綀',
+    '𦈎':'繟', '𦈏':'緍', '𦈐':'縺', '𦈑':'緸', '𦈒':'𦂅', '𦈓':'䋿', '𦈔':'縎', '𦈕':'緰', '𦈖':'䌈', '𦈗':'𦃄',
+    '𦈘':'䌋', '𦈙':'䌰', '𦈚':'縬', '𦈛':'繓', '𦈜':'䌖', '𦈝':'繏', '𦈞':'䌟', '𦈟':'䌝', '𦈠':'䌥', '𦈡':'繻',
+    '𦍠':'䍽', '𦛨':'朥', '𦝼':'膢', '𦟗':'𦣎', '𦨩':'𦪽', '𦰏':'蓧', '𦰴':'䕳', '𦶟':'爇', '𦶻':'𦾟', '𦻕':'蘟',
+    '𧉐':'𧕟', '𧉞':'䗿', '𧌥':'𧎈', '𧏖':'蠙', '𧏗':'蠀', '𧑏':'蠾', '𧒭':'𧔥', '𧜭':'䙱', '𧝝':'襰', '𧝧':'𧟀',
+    '𧮪':'詀', '𧳕':'𧳟', '𧹑':'䞈', '𧹒':'買', '𧹓':'𧶔', '𧹔':'賬', '𧹕':'䝻', '𧹖':'賟', '𧹗':'贃', '𧿈':'𨇁',
+    '𨀁':'躘', '𨀱':'𨄣', '𨁴':'𨅍', '𨂺':'𨈊', '𨄄':'𨈌', '𨅛':'䠱', '𨅫':'𨇞', '𨅬':'躝', '𨉗':'軉', '𨐅':'軗',
+    '𨐆':'𨊻', '𨐇':'𨏠', '𨐈':'輄', '𨐉':'𨎮', '𨐊':'𨏥', '𨑹':'䢨', '𨟳':'𨣞', '𨠨':'𨣧', '𨡙':'𨢿', '𨡺':'𨣈',
+    '𨤰':'𨤻', '𨰾':'鎷', '𨰿':'釳', '𨱀':'𨥛', '𨱁':'鈠', '𨱂':'鈋', '𨱃':'鈲', '𨱄':'鈯', '𨱅':'鉁', '𨱆':'龯',
+    '𨱇':'銶', '𨱈':'鋉', '𨱉':'鍄', '𨱊':'𨧱', '𨱋':'錂', '𨱌':'鏆', '𨱍':'鎯', '𨱎':'鍮', '𨱏':'鎝', '𨱐':'𨫒',
+    '𨱑':'鐄', '𨱒':'鏉', '𨱓':'鐎', '𨱔':'鐏', '𨱕':'𨮂', '𨱖':'䥩', '𨷿':'䦳', '𨸀':'𨳕', '𨸁':'𨳑', '𨸂':'閍',
+    '𨸃':'閐', '𨸄':'䦘', '𨸅':'𨴗', '𨸆':'𨵩', '𨸇':'𨵸', '𨸉':'𨶀', '𨸊':'𨶏', '𨸋':'𨶲', '𨸌':'𨶮', '𨸎':'𨷲',
+    '𨸘':'𨽏', '𨸟':'䧢', '𩏼':'䪏', '𩏽':'𩏪', '𩏾':'𩎢', '𩏿':'䪘', '𩐀':'䪗', '𩓋':'顂', '𩖕':'𩓣', '𩖖':'顃',
+    '𩖗':'䫴', '𩙥':'颰', '𩙦':'𩗀', '𩙧':'䬞', '𩙨':'𩘹', '𩙩':'𩘀', '𩙪':'颷', '𩙫':'颾', '𩙬':'𩘺', '𩙭':'𩘝',
+    '𩙮':'䬘', '𩙯':'䬝', '𩙰':'𩙈', '𩟿':'𩚛', '𩠀':'𩚥', '𩠁':'𩚵', '𩠂':'𩛆', '𩠃':'𩛩', '𩠅':'𩟐', '𩠆':'𩜦',
+    '𩠇':'䭀', '𩠈':'䭃', '𩠉':'𩜇', '𩠊':'𩜵', '𩠋':'𩝔', '𩠌':'餸', '𩠎':'𩞄', '𩠏':'𩞦', '𩠠':'𩠴', '𩡖':'𩡣',
+    '𩧦':'𩡺', '𩧨':'駎', '𩧩':'𩤊', '𩧪':'䮾', '𩧫':'駚', '𩧬':'𩢡', '𩧭':'䭿', '𩧮':'𩢾', '𩧯':'驋', '𩧰':'䮝',
+    '𩧱':'𩥉', '𩧲':'駧', '𩧳':'𩢸', '𩧴':'駩', '𩧵':'𩢴', '𩧶':'𩣏', '𩧸':'𩣫', '𩧺':'駶', '𩧻':'𩣵', '𩧼':'𩣺',
+    '𩧿':'䮠', '𩨀':'騔', '𩨁':'䮞', '𩨂':'驄', '𩨃':'騝', '𩨄':'騪', '𩨅':'𩤸', '𩨆':'𩤙', '𩨇':'䮫', '𩨈':'騟',
+    '𩨉':'𩤲', '𩨊':'騚', '𩨋':'𩥄', '𩨌':'𩥑', '𩨍':'𩥇', '𩨎':'龭', '𩨏':'䮳', '𩨐':'𩧆', '𩩈':'䯤', '𩬣':'𩭙',
+    '𩬤':'𩰀', '𩭹':'鬖', '𩯒':'𩯳', '𩰰':'𩰹', '𩲒':'𩳤', '𩴌':'𩴵', '𩽹':'魥', '𩽺':'𩵩', '𩽻':'𩵹', '𩽼':'鯶',
+    '𩽽':'𩶱', '𩽾':'鮟', '𩽿':'𩶰', '𩾁':'鯄', '𩾂':'䲖', '𩾃':'鮸', '𩾄':'𩷰', '𩾅':'𩸃', '𩾆':'𩸦', '𩾇':'鯱',
+    '𩾈':'䱙', '𩾊':'䱬', '𩾋':'䱰', '𩾌':'鱇', '𩾎':'𩽇', '𪉂':'䲰', '𪉃':'鳼', '𪉄':'𩿪', '𪉅':'𪀦', '𪉆':'鴲',
+    '𪉈':'鴜', '𪉉':'𪁈', '𪉊':'鷨', '𪉋':'𪀾', '𪉌':'𪁖', '𪉍':'鵚', '𪉎':'𪂆', '𪉏':'𪃏', '𪉐':'𪃍', '𪉑':'鷔',
+    '𪉒':'𪄕', '𪉔':'𪄆', '𪉕':'𪇳', '𪎈':'䴬', '𪎉':'麲', '𪎊':'麨', '𪎋':'䴴', '𪎌':'麳', '𪑅':'䵳', '𪔭':'𪔵',
+    '𪚏':'𪘀', '𪚐':'𪘯', '𪜎':'𠿕', '𪞝':'凙', '𪟎':'㔋', '𪟝':'勣', '𪠀':'𧷎', '𪠟':'㓄', '𪠡':'𠬙', '𪠳':'唓',
+    '𪠵':'㖮', '𪠸':'嚛', '𪠺':'𠽃', '𪠽':'噹', '𪡀':'嘺', '𪡃':'嘪', '𪡋':'噞', '𪡏':'嗹', '𪡛':'㗿', '𪡞':'嘳',
+    '𪡺':'𡃄', '𪢌':'㘓', '𪢐':'𡃤', '𪢒':'𡂡', '𪢕':'嚽', '𪢖':'𡅯', '𪢠':'囒', '𪢮':'圞', '𪢸':'墲', '𪣆':'埬',
+    '𪣒':'堚', '𪣻':'塿', '𪤄':'𡓁', '𪤚':'壣', '𪥠':'𧹈', '𪥫':'孇', '𪥰':'嬣', '𪥿':'嬻', '𪧀':'孾', '𪧘':'寠',
+    '𪨊':'㞞', '𪨗':'屩', '𪨧':'崙', '𪨩':'𡸗', '𪨶':'輋', '𪨷':'巗', '𪨹':'𡹬', '𪩇':'㟺', '𪩎':'巊', '𪩘':'巘',
+    '𪩛':'𡿖', '𪩷':'幝', '𪩸':'幩', '𪪏':'廬', '𪪑':'㢗', '𪪞':'廧', '𪪴':'𢍰', '𪪼':'彃', '𪫌':'徿', '𪫡':'𢤩',
+    '𪫷':'㦞', '𪫺':'憸', '𪬚':'𢣐', '𪬯':'𢤿', '𪭝':'𢯷', '𪭢':'摐', '𪭧':'擟', '𪭯':'𢶒', '𪭵':'掚', '𪭾':'撊',
+    '𪮃':'㨻', '𪮋':'㩋', '𪮖':'撧', '𪮳':'𢺳', '𪮶':'攋', '𪯋':'㪎', '𪰶':'曊', '𪱥':'膹', '𪱷':'梖', '𪲎':'櫅',
+    '𪲔':'欐', '𪲛':'檵', '𪲮':'櫠', '𪳍':'欇', '𪳗':'𣜬', '𪴙':'欑', '𪵑':'毊', '𪵣':'霼', '𪵱':'濿', '𪶄':'溡',
+    '𪶒':'𤄷', '𪶮':'𣽏', '𪷍':'㵾', '𪷽':'灒', '𪸕':'熂', '𪸩':'煇', '𪹀':'𤑹', '𪹠':'𤓌', '𪹳':'爥', '𪹹':'𤒻',
+    '𪺣':'𤘀', '𪺪':'𤜆', '𪺭':'犞', '𪺷':'獊', '𪺸':'𤠮', '𪺻':'㺜', '𪺽':'猌', '𪻐':'瑽', '𪻨':'瓄', '𪻲':'瑻',
+    '𪻺':'璝', '𪼋':'㻶', '𪼴':'𤬅', '𪽈':'畼', '𪽝':'𤳷', '𪽪':'痮', '𪽭':'𤷃', '𪽮':'㿖', '𪽴':'𤺔', '𪽷':'瘱',
+    '𪾔':'盨', '𪾢':'睍', '𪾣':'眝', '𪾦':'矑', '𪾸':'矉', '𪿊':'𥏝', '𪿞':'𥖲', '𪿫':'礮', '𪿵':'𥗇', '𫀌':'𥜰',
+    '𫀓':'𥜐', '𫀨':'䅐', '𫀬':'䅳', '𫀮':'𥢷', '𫁂':'䆉', '𫁟':'竱', '𫁡':'鴗', '𫁱':'𥶽', '𫁲':'䉑', '𫁳':'𥯤',
+    '𫁷':'䉶', '𫁺':'𥴼', '𫂃':'簢', '𫂆':'簂', '𫂈':'䉬', '𫂖':'𥴨', '𫂿':'𥻦', '𫃗':'𩏷', '𫄙':'糺', '𫄚':'䊺',
+    '𫄛':'紟', '𫄜':'䋃', '𫄝':'𥾯', '𫄞':'䋔', '𫄟':'絁', '𫄠':'絙', '𫄡':'絧', '𫄢':'絥', '𫄣':'繷', '𫄤':'繨',
+    '𫄥':'纚', '𫄦':'𦀖', '𫄧':'綖', '𫄨':'絺', '𫄩':'䋦', '𫄪':'𦅇', '𫄫':'綟', '𫄬':'緤', '𫄭':'緮', '𫄮':'䋼',
+    '𫄯':'𦃩', '𫄰':'縍', '𫄱':'繬', '𫄲':'縸', '𫄳':'縰', '𫄴':'繂', '𫄵':'𦅈', '𫄶':'繈', '𫄷':'繶', '𫄸':'纁',
+    '𫄹':'纗', '𫅅':'䍤', '𫅗':'羵', '𫅥':'𦒀', '𫅭':'䎙', '𫅼':'𦔖', '𫆏':'聻', '𫆝':'𦟼', '𫆫':'𦡝', '𫇘':'𦧺',
+    '𫇛':'艣', '𫇪':'𦱌', '𫇭':'蒍', '𫇴':'蒭', '𫇽':'蕽', '𫈉':'蕳', '𫈎':'葝', '𫈟':'蔯', '𫈵':'蕝', '𫉁':'薆',
+    '𫉄':'藷', '𫊪':'䗅', '𫊮':'蠦', '𫊸':'蟜', '𫊹':'𧒯', '𫊻':'蟳', '𫋇':'蟂', '𫋌':'蟘', '𫋲':'䙔', '𫋷':'襗',
+    '𫋹':'襓', '𫋻':'襘', '𫌀':'襀', '𫌇':'襵', '𫌋':'𧞫', '𫌨':'覼', '𫌪':'覛', '𫌫':'𧡴', '𫌬':'𧢄', '𫌭':'覹',
+    '𫌯':'䚩', '𫍐':'𧭹', '𫍙':'訑', '𫍚':'訞', '𫍛':'訜', '𫍜':'詓', '𫍝':'諫', '𫍞':'𧦝', '𫍟':'𧦧', '𫍠':'䛄',
+    '𫍡':'詑', '𫍢':'譊', '𫍣':'詷', '𫍤':'譑', '𫍥':'誂', '𫍦':'譨', '𫍧':'誺', '𫍨':'誫', '𫍩':'諣', '𫍪':'誋',
+    '𫍫':'䛳', '𫍬':'誷', '𫍭':'𧩕', '𫍮':'誳', '𫍯':'諴', '𫍰':'諰', '𫍱':'諯', '𫍲':'謏', '𫍳':'諥', '𫍴':'謱',
+    '𫍵':'謸', '𫍶':'𧩼', '𫍷':'謉', '𫍸':'謆', '𫍹':'謯', '𫍺':'𧫝', '𫍻':'譆', '𫍼':'𧬤', '𫍽':'譞', '𫍾':'𧭈',
+    '𫍿':'譾', '𫎆':'豵', '𫎌':'貗', '𫎦':'贚', '𫎧':'䝭', '𫎨':'𧸘', '𫎩':'賝', '𫎪':'䞋', '𫎫':'贉', '𫎬':'贑',
+    '𫎭':'䞓', '𫎱':'䟐', '𫎳':'䟆', '𫎸':'𧽯', '𫎺':'䟃', '𫏃':'䠆', '𫏆':'蹳', '𫏋':'蹻', '𫏌':'𨂐', '𫏐':'蹔',
+    '𫏑':'𨇽', '𫏕':'𨆪', '𫏞':'𨇰', '𫏨':'𨇤', '𫐄':'軏', '𫐅':'軕', '𫐆':'轣', '𫐇':'軜', '𫐈':'軷', '𫐉':'軨',
+    '𫐊':'軬', '𫐋':'𨎌', '𫐌':'軿', '𫐍':'𨌈', '𫐎':'輢', '𫐏':'輖', '𫐐':'輗', '𫐑':'輨', '𫐒':'輷', '𫐓':'輮',
+    '𫐔':'𨍰', '𫐕':'轊', '𫐖':'轇', '𫐗':'轐', '𫐘':'轗', '𫐙':'轠', '𫐷':'遱', '𫑘':'鄟', '𫑡':'鄳', '𫑷':'醶',
+    '𫓥':'釟', '𫓦':'釨', '𫓧':'鈇', '𫓨':'鈛', '𫓩':'鏦', '𫓪':'鈆', '𫓫':'𨥟', '𫓬':'鉔', '𫓭':'鉠', '𫓮':'𨪕',
+    '𫓯':'銈', '𫓰':'銊', '𫓱':'鐈', '𫓲':'銁', '𫓳':'𨰋', '𫓴':'鉾', '𫓵':'鋠', '𫓶':'鋗', '𫓷':'𫒡', '𫓸':'錽',
+    '𫓹':'錤', '𫓺':'鐪', '𫓻':'錜', '𫓼':'𨨛', '𫓽':'錝', '𫓾':'錥', '𫓿':'𨨢', '𫔀':'鍊', '𫔁':'鐼', '𫔂':'鍉',
+    '𫔃':'𨰲', '𫔄':'鍒', '𫔅':'鎍', '𫔆':'䥯', '𫔇':'鎞', '𫔈':'鎙', '𫔉':'𨰃', '𫔊':'鏥', '𫔋':'䥗', '𫔌':'鏾',
+    '𫔍':'鐇', '𫔎':'鐍', '𫔏':'𨬖', '𫔐':'𨭸', '𫔑':'𨭖', '𫔒':'𨮳', '𫔓':'𨯟', '𫔔':'鑴', '𫔕':'𨰥', '𫔖':'𨲳',
+    '𫔭':'開', '𫔮':'閒', '𫔯':'閗', '𫔰':'閞', '𫔲':'𨴹', '𫔴':'閵', '𫔵':'䦯', '𫔶':'闑', '𫔽':'𨼳', '𫕚':'𩀨',
+    '𫕥':'霣', '𫕨':'𩅙', '𫖃':'靧', '𫖅':'䪊', '𫖇':'鞾', '𫖑':'𩎖', '𫖒':'韠', '𫖓':'𩏂', '𫖔':'韛', '𫖕':'韝',
+    '𫖖':'𩏠', '𫖪':'𩑔', '𫖫':'䪴', '𫖬':'䪾', '𫖭':'𩒎', '𫖮':'顗', '𫖯':'頫', '𫖰':'䫂', '𫖱':'䫀', '𫖲':'䫟',
+    '𫖳':'頵', '𫖴':'𩔳', '𫖵':'𩓥', '𫖶':'顅', '𫖷':'𩔑', '𫖸':'願', '𫖹':'顣', '𫖺':'䫶', '𫗇':'䫻', '𫗈':'𩗓',
+    '𫗉':'𩗴', '𫗊':'䬓', '𫗋':'飋', '𫗚':'𩟗', '𫗞':'飦', '𫗟':'䬧', '𫗠':'餦', '𫗡':'𩚩', '𫗢':'飵', '𫗣':'飶',
+    '𫗤':'𩛌', '𫗥':'餫', '𫗦':'餔', '𫗧':'餗', '𫗨':'𩛡', '𫗩':'饠', '𫗪':'餧', '𫗫':'餬', '𫗬':'餪', '𫗭':'餵',
+    '𫗮':'餭', '𫗯':'餱', '𫗰':'䭔', '𫗱':'䭑', '𫗳':'𩝽', '𫗴':'饘', '𫗵':'饟', '𫘛':'馯', '𫘜':'馼', '𫘝':'駃',
+    '𫘞':'駞', '𫘟':'駊', '𫘠':'駤', '𫘡':'駫', '𫘣':'駻', '𫘤':'騃', '𫘥':'騉', '𫘦':'騊', '𫘧':'騄', '𫘨':'騠',
+    '𫘩':'騜', '𫘪':'騵', '𫘫':'騴', '𫘬':'騱', '𫘭':'騻', '𫘮':'䮰', '𫘯':'驓', '𫘰':'驙', '𫘱':'驨', '𫘽':'鬠',
+    '𫙂':'𩯁', '𫚈':'鱮', '𫚉':'魟', '𫚊':'鰑', '𫚋':'鱄', '𫚌':'魦', '𫚍':'魵', '𫚎':'𩶁', '𫚏':'䱁', '𫚐':'䱀',
+    '𫚑':'鮅', '𫚒':'鮄', '𫚓':'鮤', '𫚔':'鮰', '𫚕':'鰤', '𫚖':'鮆', '𫚗':'鮯', '𫚘':'𩻮', '𫚙':'鯆', '𫚚':'鮿',
+    '𫚛':'鮵', '𫚜':'䲅', '𫚝':'𩸄', '𫚞':'鯬', '𫚟':'𩸡', '𫚠':'䱧', '𫚡':'鯞', '𫚢':'鰋', '𫚣':'鯾', '𫚤':'鰦',
+    '𫚥':'鰕', '𫚦':'鰫', '𫚧':'鰽', '𫚨':'𩻗', '𫚩':'𩻬', '𫚪':'鱊', '𫚫':'鱢', '𫚬':'𩼶', '𫚭':'鱲', '𫛚':'鳽',
+    '𫛛':'鳷', '𫛜':'鴀', '𫛝':'鴅', '𫛞':'鴃', '𫛟':'鸗', '𫛠':'𩿤', '𫛡':'鴔', '𫛢':'鸋', '𫛣':'鴥', '𫛤':'鴐',
+    '𫛥':'鵊', '𫛦':'鴮', '𫛧':'𪀖', '𫛨':'鵧', '𫛩':'鴳', '𫛪':'鴽', '𫛫':'鶰', '𫛬':'䳜', '𫛭':'鵟', '𫛮':'䳤',
+    '𫛯':'鶭', '𫛰':'䳢', '𫛱':'鵫', '𫛲':'鵰', '𫛳':'鵩', '𫛴':'鷤', '𫛵':'鶌', '𫛶':'鶒', '𫛷':'鶦', '𫛸':'鶗',
+    '𫛹':'𪃧', '𫛺':'䳧', '𫛻':'𪃒', '𫛼':'䳫', '𫛽':'鷅', '𫛾':'𪆷', '𫜀':'鷐', '𫜁':'鷩', '𫜂':'𪅂', '𫜃':'鷣',
+    '𫜄':'鷷', '𫜅':'䴋', '𫜊':'𪉸', '𫜑':'麷', '𫜒':'䴱', '𫜓':'𪌭', '𫜔':'䴽', '𫜕':'𪍠', '𫜙':'䵴', '𫜟':'𪓰',
+    '𫜨':'䶕', '𫜩':'齧', '𫜪':'齩', '𫜫':'𫜦', '𫜬':'齰', '𫜭':'齭', '𫜮':'齴', '𫜯':'𪙏', '𫜰':'齾', '𫜲':'龓',
+    '𫜳':'䶲', '𫝈':'㑮', '𫝋':'𠐊', '𫝦':'㛝', '𫝧':'㜐', '𫝨':'媈', '𫝩':'嬦', '𫝪':'𡟫', '𫝫':'婡', '𫝬':'嬇',
+    '𫝭':'孆', '𫝮':'孄', '𫝵':'嶹', '𫞅':'𦠅', '𫞗':'潣', '𫞚':'澬', '𫞛':'㶆', '𫞝':'灍', '𫞠':'爧', '𫞡':'爃',
+    '𫞢':'𤛱', '𫞣':'㹽', '𫞥':'珼', '𫞦':'璾', '𫞧':'𤩂', '𫞨':'璼', '𫞩':'璊', '𫞷':'𥢶', '𫟃':'絍', '𫟄':'綋',
+    '𫟅':'綡', '𫟆':'緟', '𫟇':'𦆲', '𫟑':'䖅', '𫟕':'䕤', '𫟞':'訨', '𫟟':'詊', '𫟠':'譂', '𫟡':'誴', '𫟢':'䜖',
+    '𫟤':'䡐', '𫟥':'䡩', '𫟦':'䡵', '𫟫':'𨞺', '𫟬':'𨟊', '𫟲':'釚', '𫟳':'釲', '𫟴':'鈖', '𫟵':'鈗', '𫟶':'銏',
+    '𫟷':'鉝', '𫟸':'鉽', '𫟹':'鉷', '𫟺':'䤤', '𫟻':'銂', '𫟼':'鐽', '𫟽':'𨧰', '𫟾':'𨩰', '𫟿':'鎈', '𫠀':'䥄',
+    '𫠁':'鑉', '𫠂':'閝', '𫠅':'韚', '𫠆':'頍', '𫠇':'𩖰', '𫠈':'䫾', '𫠊':'䮄', '𫠋':'騼', '𫠌':'𩦠', '𫠏':'𩵦',
+    '𫠐':'魽', '𫠑':'䱸', '𫠒':'鱆', '𫠖':'𩿅', '𫠜':'齯', '𫢸':'僤', '𫧃':'𣍐', '𫧮':'𪋿', '𫫇':'噁', '𫬐':'㘔',
+    '𫭟':'塸', '𫭢':'埨', '𫭼':'𡑍', '𫮃':'墠', '𫰛':'娙', '𫵷':'㠣', '𫶇':'嵽', '𫷷':'廞', '𫸩':'彄', '𬀩':'暐',
+    '𬀪':'晛', '𬂩':'梜', '𬃊':'櫍', '𬇕':'澫', '𬇙':'浿', '𬇹':'漍', '𬉼':'熰', '𬊈':'燖', '𬊤':'燀', '𬍛':'瓅',
+    '𬍡':'璗', '𬍤':'璕', '𬒈':'礐', '𬒗':'𥗽', '𬕂':'篢', '𬘓':'紃', '𬘘':'紞', '𬘡':'絪', '𬘩':'綎', '𬘫':'綄',
+    '𬘬':'綪', '𬘭':'綝', '𬘯':'綧', '𬙂':'縯', '𬙊':'纆', '𬙋':'纕', '𬜬':'蔄', '𬜯':'䓣', '𬞟':'蘋', '𬟁':'虉',
+    '𬟽':'蝀', '𬣙':'訏', '𬣞':'詝', '𬣡':'諓', '𬣳':'詪', '𬤇':'諲', '𬤊':'諟', '𬤝':'譓', '𬨂':'軝', '𬨎':'輶',
+    '𬩽':'鄩', '𬪩':'醲', '𬬩':'釴', '𬬭':'錀', '𬬮':'鋹', '𬬱':'釿', '𬬸':'鉥', '𬬹':'鉮', '𬬻':'鑪', '𬬿':'鉊',
+    '𬭁':'鉧', '𬭊':'𨧀', '𬭎':'鋐', '𬭚':'錞', '𬭛':'𨨏', '𬭤':'鍭', '𬭩':'鎓', '𬭬':'鏏', '𬭭':'鏚', '𬭯':'䥕',
+    '𬭳':'𨭎', '𬭶':'𨭆', '𬭸':'鏻', '𬭼':'鐩', '𬮱':'闉', '𬮿':'隑', '𬯀':'隮', '𬯎':'隤', '𬱖':'頔', '𬱟':'頠',
+    '𬳵':'駓', '𬳶':'駉', '𬳽':'駪', '𬳿':'駼', '𬴂':'騑', '𬴃':'騞', '𬴊':'驎', '𬶋':'鮈', '𬶍':'鮀', '𬶏':'鮠',
+    '𬶐':'鮡', '𬶟':'鯻', '𬶠':'鰊', '𬶨':'鱀', '𬶭':'鰶', '𬶮':'鱚', '𬷕':'鵏', '𬸘':'鶠', '𬸚':'鸑', '𬸣':'鶱',
+    '𬸦':'鷟', '𬸪':'鷭', '𬸯':'鷿', '𬹼':'齘', '𬺈':'齮', '𬺓':'齼', '𰬸':'繐', '𰰨':'菕', '𰶎':'譅', '𰻝':'𰻞',
+    '𰾄':'鋂', '𰾭':'鑀', '𱊜':'𪈼',
+  };
+
+  var PHRASES = {
+    '回复消息': '回覆消息',
+    '重复播放': '重複播放',
+    '一周年': '一週年',
+    '三周年': '三週年',
+    '坐标系': '座標系',
+    '复制品': '複製品',
+    '控制台': '控制台',
+    '数据库': '資料庫',
+    '舍不得': '捨不得',
+    '一只': '一隻',
+    '一周': '一週',
+    '一斗': '一斗',
+    '三只': '三隻',
+    '三周': '三週',
+    '上游': '上游',
+    '两只': '兩隻',
+    '二周': '二週',
+    '代码': '程式碼',
+    '仿佛': '彷彿',
+    '信息': '訊息',
+    '倒霉': '倒霉',
+    '关系': '關係',
+    '内脏': '內臟',
+    '农历': '農曆',
+    '分钟': '分鐘',
+    '划船': '划船',
+    '别扭': '彆扭',
+    '制作': '製作',
+    '制品': '製品',
+    '刷新': '重新整理',
+    '加载': '載入',
+    '卷发': '捲髮',
+    '卷起': '捲起',
+    '反复': '反覆',
+    '发型': '髮型',
+    '发布': '發佈',
+    '台风': '颱風',
+    '叹号': '歎號',
+    '合并': '合併',
+    '名表': '名錶',
+    '周年': '週年',
+    '周期': '週期',
+    '喂了': '餵了',
+    '喂给': '餵給',
+    '回复': '回覆',
+    '回转': '迴轉',
+    '坐标': '座標',
+    '备注': '備註',
+    '复习': '複習',
+    '复制': '複製',
+    '复印': '複印',
+    '复数': '複數',
+    '复杂': '複雜',
+    '复用': '複用',
+    '复试': '複試',
+    '多只': '多隻',
+    '天历': '天曆',
+    '天台': '天台',
+    '头发': '頭髮',
+    '家伙': '傢伙',
+    '家俱': '傢俱',
+    '小只': '小隻',
+    '尽快': '儘快',
+    '尽早': '儘早',
+    '尽量': '儘量',
+    '尾注': '尾註',
+    '屏幕': '螢幕',
+    '布局': '佈局',
+    '干净': '乾淨',
+    '干扰': '干擾',
+    '干时': '干時',
+    '干杯': '乾杯',
+    '干涉': '干涉',
+    '干燥': '乾燥',
+    '干等': '乾等',
+    '干脆': '乾脆',
+    '录制': '錄製',
+    '征服': '征服',
+    '心脏': '心臟',
+    '手表': '手錶',
+    '托管': '託管',
+    '批准': '批准',
+    '折痕': '摺痕',
+    '抽干': '抽乾',
+    '插件': '外掛',
+    '支持': '支援',
+    '放松': '放鬆',
+    '施舍': '施捨',
+    '日历': '日曆',
+    '日志': '日誌',
+    '时钟': '時鐘',
+    '是只': '是隻',
+    '本里': '本里',
+    '标志': '標誌',
+    '欲望': '慾望',
+    '泡面': '泡麵',
+    '注册': '註冊',
+    '注释': '註釋',
+    '消息': '訊息',
+    '激活': '啟用',
+    '理发': '理髮',
+    '登录': '登入',
+    '白发': '白髮',
+    '皇后': '皇后',
+    '硬件': '硬體',
+    '程序': '程式',
+    '系上': '繫上',
+    '系了': '繫了',
+    '绘制': '繪製',
+    '网络': '網路',
+    '联系': '聯繫',
+    '肝脏': '肝臟',
+    '胡子': '鬍子',
+    '胡须': '鬍鬚',
+    '舍弃': '捨棄',
+    '船只': '船隻',
+    '花卷': '花捲',
+    '视频': '影片',
+    '设置': '設定',
+    '账号': '帳號',
+    '轮回': '輪迴',
+    '软件': '軟體',
+    '轻松': '輕鬆',
+    '里加': '里加',
+    '重复': '重複',
+    '钟声': '鐘聲',
+    '钟表': '鐘錶',
+    '长征': '長征',
+    '闹钟': '鬧鐘',
+    '面包': '麵包',
+    '面条': '麵條',
+    '面粉': '麵粉',
+    '食欲': '食慾',
+    '饼干': '餅乾',
+    '黑发': '黑髮',
+    '默认': '預設',
+    '鼠标': '滑鼠',
+  };
+
+  var MAX_PHRASE = 0;
+  Object.keys(PHRASES).forEach(function (k) {
+    if (k.length > MAX_PHRASE) MAX_PHRASE = k.length;
+  });
+
+  /** 简体字符串 -> 繁体。表里没有的字原样返回。 */
+  function s2t(s) {
+    if (s == null) return '';
+    var str = String(s);
+    if (!str) return str;
+    var out = '';
+    var i = 0;
+    var n = str.length;
+    while (i < n) {
+      var hit = '';
+      var hitLen = 0;
+      var max = Math.min(MAX_PHRASE, n - i);
+      for (var len = max; len >= 2; len--) {
+        var sub = str.substr(i, len);
+        if (PHRASES.hasOwnProperty(sub)) { hit = PHRASES[sub]; hitLen = len; break; }
+      }
+      if (hit) {
+        out += hit; i += hitLen;
+      } else {
+        var ch = str.charAt(i);
+        out += MAP[ch] || ch;
+        i += 1;
+      }
+    }
+    return out;
+  }
+
+  global.PJSK_S2T_MAP = MAP;
+  global.PJSK_S2T_PHRASES = PHRASES;
+  global.PJSK_S2T = s2t;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
   <script>
 /* ---- js/parser.js ---- */
 /**
@@ -3318,6 +4400,13 @@
     return { style: style, motions: motions, expressions: expressions, costume: costume, option: option };
   }
 
+  /** 键名可能是繁体（-場景： / -時間： / -黑屏轉場-），查表前折成简体 */
+  function k2s(s) {
+    var f = global.PJSK_T2S;
+    var str = String(s == null ? '' : s);
+    return f ? f(str) : str;
+  }
+
   var META_KEY = {
     time: 'time', 时间: 'time', 时段: 'time',
     scene: 'scene', 场景: 'scene', 地点: 'scene', 场所: 'scene', 背景: 'scene',
@@ -3338,7 +4427,7 @@
   var NARRATION_NAMES = { 旁白: 1, 旁白者: 1, ナレーション: 1, narrator: 1 };
 
   function isNarrationName(s) {
-    return !!NARRATION_NAMES[String(s || '').trim().toLowerCase()];
+    return !!NARRATION_NAMES[k2s(String(s || '').trim()).toLowerCase()];
   }
 
   /**
@@ -3375,7 +4464,7 @@
       var mm = META.exec(raw);
       if (mm) {
         var keyRaw = mm[1].trim().toLowerCase();
-        var key = META_KEY[keyRaw] || META_KEY[mm[1].trim()] || null;
+        var key = META_KEY[k2s(keyRaw)] || META_KEY[k2s(mm[1].trim())] || null;
         var val = mm[2].trim();
         if (key) {
           events.push({ type: 'meta', key: key, value: val, raw: raw });
@@ -3388,7 +4477,7 @@
 
       var fm = FLAG.exec(raw);
       if (fm) {
-        var flag = FLAG_KEY[fm[1].trim()];
+        var flag = FLAG_KEY[k2s(fm[1].trim())];
         if (flag) {
           events.push({ type: 'flag', key: flag, raw: raw });
           continue;
@@ -3575,6 +4664,17 @@
 (function (global) {
   'use strict';
 
+  /**
+   * 繁体 -> 简体，**只给查表用**。
+   * 表在 js/trad.js（构建时一起内联）；没加载时原样返回，不影响简体输入。
+   * 台词/字幕不走这里——玩家写繁体就该看到繁体。
+   */
+  function t2s(s) {
+    var f = global.PJSK_T2S;
+    var str = String(s == null ? '' : s);
+    return f ? f(str) : str;
+  }
+
   var SIDE = { left: 3, right: 5, center: 4 };
 
   // SpecialEffectType（对着 player 的 types.ts）
@@ -3637,6 +4737,20 @@
   }
 
   /**
+   * 环境光取值。「世界」里没有黄昏（世界观设定），所以黄昏染色在「世界」场景
+   * 一律不发，直接当白天处理；夜晚和其它时段照旧。
+   * 判据同时看真实地点名和实际显示的那张图——借图时画面才是观众看到的东西。
+   */
+  function ambientOf(timeName, sceneName, bgName) {
+    var v = AMBIENT[t2s(String(timeName || '').trim())];
+    if (v == null) return null;
+    if (v === FX.AmbientEvening && (isSekaiScene(sceneName) || isSekaiScene(bgName))) {
+      return FX.AmbientNormal;
+    }
+    return v;
+  }
+
+  /**
    * 把 -scene 的值拆成「真实地点名」和「用哪张背景图」：
    *
    *   -scene：宫益坂公司 前台处(显示：酒店大厅)-
@@ -3646,7 +4760,8 @@
    * 不用为了一句话去补一张图。括号里认「显示 / 背景 / 画面 / 用图」，
    * 全角半角括号、全角半角冒号都行；不写就用地点名自己去找。
    */
-  var SCENE_BG_HINT = /[（(]\s*(?:显示|背景|画面|用图)\s*[：:]\s*([^）)]*?)\s*[）)]/;
+  // 括号里的关键词也认繁体（顯示 / 畫面 / 用圖）
+  var SCENE_BG_HINT = /[（(]\s*(?:显示|顯示|背景|画面|畫面|用图|用圖)\s*[：:]\s*([^）)]*?)\s*[）)]/;
   function splitScene(value) {
     var s = String(value == null ? '' : value).trim();
     var m = SCENE_BG_HINT.exec(s);
@@ -3674,7 +4789,7 @@
    */
   var TIME_NUM = /(\d{1,2})\s*(?:[:：]\s*(\d{1,2})|(?:点|时|時)(?:\s*(\d{1,2})\s*分)?)/;
   function timeKindOf(raw) {
-    var s = String(raw == null ? '' : raw).trim();
+    var s = t2s(String(raw == null ? '' : raw).trim());
     if (!s) return '';
     if (AMBIENT[s] !== undefined) return s;          // 本来写的就是时段词
     var m = TIME_NUM.exec(s);
@@ -3964,7 +5079,7 @@
 
   /** 补缺词（键在通用动作表里）：文档里要跟「专属手势」分开列 */
   function isFillWord(word) {
-    return !!MOTION_CLIP[word];
+    return !!MOTION_CLIP[t2s(word)];
   }
 
   // 专属词的说明（给文档生成用，键是词，不分角色）
@@ -4137,7 +5252,7 @@
    */
   function resolveClips(clips, style, tones, available, armDown, seed, noExpand, strict) {
     var t = tones || DEFAULT_TONES;
-    var order = [t[TONE_KEY[style] || 'normal'] || t.normal || DEFAULT_TONES.normal];
+    var order = [t[TONE_KEY[t2s(style)] || 'normal'] || t.normal || DEFAULT_TONES.normal];
     var add = function (p) { if (p && order.indexOf(p) < 0) order.push(p); };
     add(t.normal);
     ['cute', 'happy', 'cool', 'adult'].forEach(function (k) { add(t[k]); });
@@ -4201,7 +5316,7 @@
    *   (w-cool-tilthead03, '') -> w-cool-tilthead03
    */
   function motionClip(word, style, tones, available, armDown, seed, charKey) {
-    word = String(word || '').trim();
+    word = t2s(String(word || '').trim());
     if (!word) return '';
     // 角色专属动作：值就是完整 clip 名，不再拼语气前缀
     var cmap = charKey && CHAR_MOTION[charKey];
@@ -4253,7 +5368,7 @@
    *     池里该角色没有的会被跳过——不然选了也是静默失败。
    */
   function faceName(word, seed, available, traits, charKey) {
-    word = String(word || '').trim();
+    word = t2s(String(word || '').trim());
     if (!word) return '';
     if (/^face_[a-z0-9_]+$/i.test(word)) return word;   // 直接写 clip 名
 
@@ -4400,9 +5515,9 @@
       addSnippet(6, scenario.SpecialEffectData.length - 1, true, holdSec);
     }
 
-    /** 时段 -> 环境光。Normal 是默认值，不用发 */
-    function applyAmbient(timeName) {
-      var v = AMBIENT[String(timeName || '').trim()];
+    /** 时段 -> 环境光。Normal 是默认值，不用发。「世界」里的黄昏见 ambientOf */
+    function applyAmbient(timeName, sceneName, bgName) {
+      var v = ambientOf(timeName, sceneName, bgName);
       if (v == null || v === FX.AmbientNormal) return;
       // 必须等 ChangeBackground 演完：它结束时会把环境光重置成 Normal
       fx(v, '', 0, true);
@@ -4419,7 +5534,7 @@
      * 让相邻的 snippet 一定是 Action=6 且类型不是 24。
      */
     function ambientNoop() {
-      var v = AMBIENT[String(time || '').trim()];
+      var v = ambientOf(time, scene || lastScene, sceneBg);
       fx(v == null ? FX.AmbientNormal : v, '', 0, false);
     }
 
@@ -4496,7 +5611,7 @@
         // 开场就借图的话，地点牌从头挂着（下标 0 = 第一条片段）
         scenario.SceneMarks.push({ At: 0, Name: sceneName, Borrowed: !!bgName });
         if (noBg && warn) warnings.push(noBgWarning(sceneName, bgName, true));
-        applyAmbient(timeName);
+        applyAmbient(timeName, sceneName, bgName);
         return;
       }
 
@@ -4522,7 +5637,7 @@
       //    素材里没有这张图就**保留上一张**：跳一张无关的兜底教室图比不换更让人出戏，
       //    转场和地点字幕照常出，观众知道「换地方了」，只是画面没新图可用。
       if (!noBg) fx(FX.ChangeBackground, r.id, 0, true);
-      applyAmbient(timeName);
+      applyAmbient(timeName, sceneName, bgName);
 
       // ③ 遮罩退去
       if (kind === 'sekai') fx(FX.SekaiIn, '', SEKAI_SEC, true);
@@ -4576,7 +5691,7 @@
         return;
       }
       if (!scene) {
-        applyAmbient(time);
+        applyAmbient(time, lastScene, sceneBg);
         // 只写了 -黑屏转场-、没换场景：就在这儿盖一次黑幕
         if (wantCurtain && bgSet) {
           var prevTalk = scenario.TalkData[scenario.TalkData.length - 1];
@@ -4860,7 +5975,9 @@
           var rawTime = String(ev.value == null ? '' : ev.value).trim();
           var tk = timeKindOf(rawTime);
           time = tk || rawTime;
-          timeLabel = (/[0-9０-９]/.test(rawTime) && tk) ? rawTime : time;
+          // 字幕写玩家原文：繁体就写繁体（黃昏），数字就写数字（18:30）。
+          // 只有原文为空时才退回折算出来的时段词。
+          timeLabel = rawTime || time;
           dirty = true;
           dirtyTime = true;
         } else if (ev.key === 'scene') {
@@ -5479,9 +6596,20 @@
   /* ---------------- 工具：文本归一化 ---------------- */
   var FW = /[\uFF01-\uFF5E]/g;
 
+  /** 繁体 -> 简体（表在 js/trad.js；没加载就原样返回） */
+  function toSimp(s) {
+    var f = global.PJSK_T2S;
+    var str = String(s == null ? '' : s);
+    return f ? f(str) : str;
+  }
+
+  /**
+   * 查表用的归一化：繁→简、去空格、全角转半角、大小写。
+   * 只用来匹配（别名 / 服装词 / 场景名），**不改显示文本**。
+   */
   function normalize(s) {
     if (!s) return '';
-    return String(s)
+    return toSimp(s)
       .replace(/[\s\u3000]+/g, '')
       .replace(FW, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xfee0); })
       .replace(/[・·\u30FB]/g, '')
@@ -5532,6 +6660,7 @@
   CONFIG.resolveCharacter = resolveCharacter;
   CONFIG.registerAliases = registerAliases;
   CONFIG.normalize = normalize;
+  CONFIG.t2s = toSimp;
 
   /* ---------------- 服装解析 ---------------- */
 
@@ -5706,8 +6835,14 @@
 
   /* ---------------- 酒馆接口 ---------------- */
 
+  /** 同层模式：楼层在宿主页，写回走 postMessage；这里只判断有没有那条桥 */
+  function host() {
+    return (global.PJSK_HOST && global.PJSK_HOST.on) ? global.PJSK_HOST : null;
+  }
+
   /** 在酒馆里跑时至少有其中一条路能用；都没有就是纯预览 */
   function tavernReady() {
+    if (host()) return true;
     return !!(ctxOf() || typeof global.setChatMessages === 'function');
   }
 
@@ -5733,6 +6868,7 @@
   }
 
   function currentMesId() {
+    if (host()) return 0;   // 同层：楼层号由宿主管，这里只要个非负数
     try {
       if (typeof global.getCurrentMessageId === 'function') {
         var id = Number(global.getCurrentMessageId());
@@ -5766,6 +6902,7 @@
   }
 
   function liveExtra(id) {
+    if (host()) return {};   // 同层：上一次写进 extra 的内容在宿主那里，这里拿不到也不必拿
     try {
       var ctx = ctxOf();
       var arr = ctx && ctx.chat;
@@ -5786,6 +6923,17 @@
    * @returns {'' | 'helper' | 'context'}
    */
   function writeBack(idx, next, extra) {
+    // 同层：跨域 iframe 里没有 setChatMessages，交给宿主写当前楼层
+    var h = host();
+    if (h) {
+      var ok = h.post({
+        type: 'choice',
+        text: next,
+        extra: extra,
+        chosen: (extra && extra.pjsk_option && extra.pjsk_option.chosen) || '',
+      });
+      return ok ? 'host' : '';
+    }
     if (typeof global.setChatMessages === 'function') {
       try {
         global.setChatMessages([{ message_id: idx, message: next, extra: extra }], { refresh: 'none' });
@@ -5830,10 +6978,16 @@
    * 只读 mes），只在「重新播放」时被取出来拼回完整剧本。
    */
   function commit(id) {
+    // 播放历史（旧楼层）里的选项：照常演选中的那一支，但不往当前聊天楼层写回，
+    // 否则会把玩家正在进行的这层剧情改成历史楼层的分支。
+    if (st.app && st.app.playingHistory) {
+      st.committed = id;
+      return true;
+    }
     if (!tavernReady()) return false;
     if (st.committed === id) return true;
     var idx = currentMesId();
-    if (idx < 0) return false;
+    if (idx < 0 && !host()) return false;
     if (!st.split) return false;
     var text = P.buildOptionText(st.split, id);
     if (!text) return false;
@@ -6248,6 +7402,130 @@
   var PLAYER_JS = S.playerBundle || (ASSET + 'player/bundle.js');
   var STAMP = S.buildStamp || '';
 
+  /* ---------------- 同层宿主桥（tavern/fullscreen.mjs） ----------------
+   * 页面不再嵌在楼层里，而是角色脚本开的全屏 iframe（跨域，pages.dev）。
+   * 跨域拿不到酒馆那几个函数，所以剧本 / 选择 / 发送全部走 postMessage：
+   *   宿主 → 页面：hello / intro / script / ping
+   *   页面 → 宿主：ready / loaded / end / intent / choice / fatal
+   * 只有带 ?host=1 打开时才进外部模式；楼层版和本地预览的行为一点不变。
+   */
+  var HOST = (function () {
+    var on = /[?&]host=1(?:&|$)/.test(location.search);
+    var par = null;
+    try { if (window.parent && window.parent !== window) par = window.parent; } catch (e) { /* 跨域也拿得到 parent 引用 */ }
+    return {
+      on: on,
+      parent: par,
+      post: function (msg) {
+        if (!on || !par) return false;
+        try {
+          var body = { source: 'pjsk-app' };
+          for (var k in msg) body[k] = msg[k];
+          par.postMessage(body, '*');
+          return true;
+        } catch (e) { return false; }
+      },
+    };
+  })();
+  global.PJSK_HOST = HOST;
+  var endSent = false;
+  var hostAutoSaved = null;
+
+  /* ---------------- 宿主桥：酒馆接口 RPC ----------------
+   * 同层模式（?host=1）下本页跑在跨域 iframe 里，拿不到酒馆注入的
+   * TavernHelper / getChatMessages / getWorldbook 等函数：好感变量读不到、
+   * 剧情面板没有条目、学年人设开关显示「不在酒馆里」。
+   * host（fullscreen.mjs）跑在酒馆页面的脚本帧里，能直接调这些接口；这里把
+   * 它包成 Promise，并在 window 上挂一个同名的 TavernHelper 影子对象，
+   * 让 thApi() 和 story.core.js 里的 IN_TAVERN 判断照常工作。
+   */
+  var TAVERN_RPC = (function () {
+    var seq = 0;
+    var pending = {};
+    function call(name, args) {
+      return new Promise(function (resolve, reject) {
+        if (!HOST.on) { reject(new Error('no-host')); return; }
+        var id = 'a' + (++seq) + '_' + Date.now();
+        var timer = setTimeout(function () {
+          if (!pending[id]) return;
+          delete pending[id];
+          reject(new Error('timeout:' + name));
+        }, 15000);
+        pending[id] = { resolve: resolve, reject: reject, timer: timer };
+        if (!HOST.post({ type: 'api', id: id, name: name, args: JSON.stringify(args || []) })) {
+          clearTimeout(timer);
+          delete pending[id];
+          reject(new Error('no-host'));
+        }
+      });
+    }
+    function settle(d) {
+      var p = pending[d.id];
+      if (!p) return;
+      delete pending[d.id];
+      clearTimeout(p.timer);
+      if (!d.ok) {
+        var err = new Error(d.error || 'api failed');
+        if (d.noapi) err.noapi = true;
+        p.reject(err);
+        return;
+      }
+      try { p.resolve(d.json == null ? null : JSON.parse(d.json)); }
+      catch (e) { p.reject(e); }
+    }
+    return { call: call, settle: settle };
+  })();
+  global.PJSK_TAVERN_RPC = TAVERN_RPC;
+
+  (function installHostTavernShim() {
+    if (!HOST.on) return;
+    // 万一这一页本身就在酒馆同源环境里、真接口已经在，就别盖掉
+    try {
+      if (typeof global.getWorldbook === 'function') return;
+      if (global.TavernHelper && typeof global.TavernHelper.getWorldbook === 'function') return;
+    } catch (e) { /* ignore */ }
+    var methods = [
+      'getChatMessages', 'getCurrentMessageId', 'getLastMessageId',
+      'getVariables', 'getAllVariables',
+      'getWorldbook', 'getWorldbookNames',
+      'replaceWorldbook', 'updateWorldbookWith',
+    ];
+    var shim = {};
+    methods.forEach(function (name) {
+      shim[name] = function () {
+        return TAVERN_RPC.call(name, [].slice.call(arguments));
+      };
+    });
+    try { global.TavernHelper = shim; } catch (e) { /* ignore */ }
+    global.addEventListener('message', function (ev) {
+      var d = ev.data;
+      if (!d || d.source !== 'pjsk-host' || d.type !== 'api-result') return;
+      TAVERN_RPC.settle(d);
+    });
+  })();
+
+  /**
+   * 告诉宿主「我这边认识的世界有多大」。
+   * 正常情况 iframe 里的 innerWidth/innerHeight 就等于元素尺寸；但跨站 iframe
+   * （Cloudflare Pages）配上系统显示缩放时，子帧拿到的是没缩放过的视口，会比
+   * 元素大一圈。那样按 100vh 排的版就超出可见区，底部台词被裁在外面。
+   * 宿主拿到真实值后把 iframe 按比例缩进可视区，两边就对齐了。
+   */
+  function viewportSize() {
+    return { vw: global.innerWidth || 0, vh: global.innerHeight || 0 };
+  }
+  function postReady(extra) {
+    var v = viewportSize();
+    var m = {
+      type: 'ready', api: 1, booted: booted, vw: v.vw, vh: v.vh,
+      trad: !!(global.PJSK_I18N && global.PJSK_I18N.isOn()),
+    };
+    Object.keys(extra || {}).forEach(function (k) { m[k] = extra[k]; });
+    HOST.post(m);
+  }   // 全屏收起前的 AUTO 状态，回来时还回去   // 这一轮「演到最后一帧」只通知宿主一次
+  var booted = false;    // boot() 跑完（素材索引、词表、播放器都好了）
+  var queued = null;     // 内核还没就绪时宿主推下来的剧本，先存着
+
   var INDEX = { models: null, backgrounds: null };
   var app = {
     player: null,
@@ -6396,6 +7674,8 @@
    */
   function showFatal(title, lines) {
     if (document.getElementById('pjsdk-fatal')) return;
+    // 宿主页看不见控制台：出错也发一份，让它能在自己那边提示 / 自动返回聊天
+    HOST.post({ type: 'fatal', title: title, lines: (lines || []).slice(0, 6) });
     var wrap = document.createElement('div');
     wrap.id = 'pjsdk-fatal';
     wrap.style.cssText = [
@@ -6840,6 +8120,9 @@
   function findBgByName(sceneName, timeName) {
     var files = bgFiles();
     if (!files.length) return '';
+    // 繁体场景名/时段名先折简体：素材文件名都是简体
+    var T = global.PJSK_T2S;
+    if (T) { sceneName = T(sceneName); timeName = T(timeName); }
     var C = global.PJSK_CONFIG;
     var norm = (C && C.normalize) || function (s) { return String(s || '').trim(); };
     var n = norm(sceneName);
@@ -6939,6 +8222,8 @@
   }
 
   function sceneToBg(sceneName, timeName) {
+    var T0 = global.PJSK_T2S;
+    if (T0) timeName = T0(timeName);
     var C = global.PJSK_CONFIG || {};
     var scenes = C.scenes || {};
     var norm = C.normalize || function (s) { return String(s || '').trim(); };
@@ -7221,10 +8506,17 @@
   }
 
   var menuBtn = null;
-  var fullBtn = null;
   var menuPanel = null;
   var menuBackdrop = null;
   var logEl = null;
+  var waitEl = null;       // 「等待回复」提示（宿主模式发完消息后亮在菜单左侧）
+  var waitOn = false;
+
+  /** 亮/收「等待回复」。host 会在发消息和收到回复时推 pending 消息。 */
+  function setWait(on) {
+    waitOn = !!on;
+    if (waitEl) waitEl.classList.toggle('on', waitOn);
+  }
 
   /* ---------------- 播放速度 ----------------
    * 打字机（60ms/字）、翻页停顿、淡入淡出全都挂在播放器同一个 Clock 上：
@@ -7257,7 +8549,6 @@
     menuBackdrop.classList.add('open');
     menuPanel.classList.add('open');
     menuBtn.classList.add('hidden');   // 圆钮让位给面板里的 ✕（同一个位置）
-    if (fullBtn) fullBtn.classList.add('hidden');   // 面板会盖住它，干脆藏起来
   }
 
   function closeMenu() {
@@ -7265,61 +8556,47 @@
     menuPanel.classList.remove('open');
     menuBackdrop.classList.remove('open');
     menuBtn.classList.remove('hidden');
-    if (fullBtn) fullBtn.classList.remove('hidden');
   }
 
   function closeLog() {
     if (logEl) logEl.classList.remove('open');
   }
 
-  /* ---------------- 全屏 ----------------
-   * 播放器在酒馆里是 iframe（srcdoc），requestFullscreen 能不能成，取决于
-   * 外面有没有给 iframe 加 allow="fullscreen"。失败不静默，弹一句说明原因。
-   * 全屏后根节点尺寸变了，播放器自己的 ResizeObserver 会重算 fit()，不用管。
+  /* ---------------- 面板盖住舞台时的字幕横幅 ----------------
+   * 手动模式下时间/地点横幅（Telop）会一直等点击才淡出；而面板（好感 / 记录 /
+   * 地图 / 剧情 / 历史 …）打开后点击落不到舞台上，横幅就一直挂在那里（好感页
+   * 只盖住右半边，左边还会露出半条）。这里定时看一眼：有面板开着、横幅正显示、
+   * 播放器确实在等点击，就替玩家把它点掉（inner.advance 只结束等待，不会跳过台词）。
    */
-  function fsElement() {
-    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  var telopGuard = 0;
+
+  function anyPanelOpen() {
+    if (affEl && affEl.classList.contains('open')) return true;
+    if (logEl && logEl.classList.contains('open')) return true;
+    if (moreEl && moreEl.classList.contains('open')) return true;
+    if (skipEl && skipEl.classList.contains('open')) return true;
+    if (mapEl && mapEl.classList.contains('open')) return true;
+    if (storyUI && storyUI() && storyUI().isOpen && storyUI().isOpen()) return true;
+    if (historyUI && historyUI() && historyUI().isOpen && historyUI().isOpen()) return true;
+    return false;
   }
 
-  /** 一次性小提示（不占用 hintEl，那条是「点画面继续」专用的） */
-  function toast(msg) {
-    var host = (app.player && app.player.root) || document.body;
-    var el = document.createElement('div');
-    el.className = 'pjsdk-hint';
-    el.textContent = msg;
-    host.appendChild(el);
-    setTimeout(function () { el.classList.add('in'); }, 30);
-    setTimeout(function () {
-      el.classList.remove('in');
-      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
-    }, 2800);
+  function releaseBlockedTelop() {
+    if (!anyPanelOpen()) return;
+    var p = app.player;
+    var stage = p && p.root && p.root.querySelector('.pjsk-stage');
+    if (!stage) return;
+    var tel = stage.querySelector('.pjsk-fx-telop');
+    if (!tel || tel.classList.contains('hidden')) return;
+    var inner = p.session && p.session.player;
+    if (!inner || !inner.pendingAdvance) return;
+    if (typeof inner.advance === 'function') inner.advance();
   }
 
-  function toggleFull() {
-    var d = document;
-    var doc = d.documentElement;
-    if (fsElement()) {
-      var exit = d.exitFullscreen || d.webkitExitFullscreen;
-      if (exit) { try { exit.call(d); } catch (e) { /* 已经退出了 */ } }
-      return;
-    }
-    var req = doc.requestFullscreen || doc.webkitRequestFullscreen;
-    if (!req) { toast('这个环境不支持全屏'); return; }
-    try {
-      var p = req.call(doc);
-      if (p && typeof p.catch === 'function') {
-        p.catch(function () { toast('全屏被浏览器拦了：iframe 需要 allow="fullscreen"'); });
-      }
-    } catch (e) {
-      toast('全屏被浏览器拦了：iframe 需要 allow="fullscreen"');
-    }
+  function startTelopGuard() {
+    if (telopGuard) return;
+    telopGuard = setInterval(releaseBlockedTelop, 160);
   }
-
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
-    document.addEventListener(ev, function () {
-      if (fullBtn) fullBtn.classList.toggle('on', !!fsElement());
-    });
-  });
 
   /* ── 世界地图 ────────────────────────────────────────────────────────
    * 坐标是 worldmap.png（2048×1323）上的像素，跟 pjsk-assets/worldmap/
@@ -7584,6 +8861,7 @@
     closeLog();
     closeAff();
     closeStory();
+    closeHistory();
     if (!app.player) return;
     ensureMap(app.player);
     renderMapEvents();          // 每次打开都重掷随机事件
@@ -7609,10 +8887,38 @@
     closeLog();
     closeMap();
     closeAff();
+    closeHistory();
     hideHint();                 // 「点击画面继续」那条提示会压在面板上
     var ui = storyUI();
     if (!ui) {
       mapToast('剧情面板没加载（player/story.js）');
+      return;
+    }
+    ui.open();
+  }
+
+  /* ── 播放历史面板 ────────────────────────────────────────────────────
+   * 面板本体在 history.js：读历史 <game> 楼层、预览、完整文本弹层、回放。
+   */
+  function historyUI() {
+    return global.PJSK_HISTORY_UI || null;
+  }
+
+  function closeHistory() {
+    var ui = historyUI();
+    if (ui && ui.isOpen()) ui.close();
+  }
+
+  function openHistory() {
+    closeMenu();
+    closeLog();
+    closeMap();
+    closeAff();
+    closeStory();
+    hideHint();
+    var ui = historyUI();
+    if (!ui) {
+      mapToast('播放历史面板没加载（player/history.js）');
       return;
     }
     ui.open();
@@ -7785,6 +9091,12 @@
    * 返回 Promise<boolean>：发出去了 true，本地预览/失败 false（失败会自己 toast）。
    */
   function sendIntent(text, okMsg) {
+    // 同层：跨域 iframe 里没有酒馆的函数，交给宿主去建楼层 + 触发生成
+    if (HOST.on) {
+      var sent = HOST.post({ type: 'intent', text: text, slack: okMsg || '' });
+      mapToast(okMsg || (sent ? '已交给酒馆，等下一幕…' : '宿主没有响应'));
+      return Promise.resolve(!!sent);
+    }
     // 酒馆助手：createChatMessages 建用户楼层（字段是 message，不是 content——
     // 写成 content 会建出空楼层，2026-11-02 实测踩过）+ /trigger 触发生成
     if (typeof global.createChatMessages === 'function' && typeof global.triggerSlash === 'function') {
@@ -8039,6 +9351,16 @@
         return global.TavernHelper[name].bind(global.TavernHelper);
       }
     } catch (e) {}
+    // 同源父页面（旧的楼层内嵌形态）也认
+    try {
+      var p = global.parent;
+      if (p && p !== global) {
+        if (typeof p[name] === 'function') return p[name].bind(p);
+        if (p.TavernHelper && typeof p.TavernHelper[name] === 'function') {
+          return p.TavernHelper[name].bind(p.TavernHelper);
+        }
+      }
+    } catch (e) {}
     return null;
   }
 
@@ -8131,19 +9453,36 @@
   }
 
   /** 当前楼层号；拿不到就 -1（酒馆里 getChatMessages 认负数 = 从最后往前数） */
-  function affFloor() {
+  async function affFloor() {
     var id = null;
     try {
       var g = thApi('getCurrentMessageId');
-      if (g) id = g();
+      if (g) id = await g();
     } catch (e) {}
     if (id === undefined || id === null || isNaN(id)) {
       try {
         var l = thApi('getLastMessageId');
-        if (l) id = l();
+        if (l) id = await l();
       } catch (e) {}
     }
-    return typeof id === 'number' ? id : -1;
+    var n = Number(id);
+    return isFinite(n) && id !== null && id !== '' ? n : -1;
+  }
+
+  /**
+   * 一条楼层消息 -> { charId: 好感 }。
+   * MVU 会把变量挂在 message.data（里面可能是 stat_data 或 display_data），
+   * 也可能只在 message.variables 里；几层都试，谁先解析出好感就用谁。
+   */
+  function affMapFromMsg(m) {
+    if (!m) return {};
+    var cands = [m.data && m.data.stat_data, m.data && m.data.display_data, m.data, m.variables];
+    for (var i = 0; i < cands.length; i++) {
+      if (!cands[i]) continue;
+      var mm = affMapOf(cands[i]);
+      if (Object.keys(mm).length) return mm;
+    }
+    return {};
   }
 
   /** 一层 stat_data -> { charId: 数值 } */
@@ -8153,19 +9492,29 @@
     return affMapByName(names);
   }
 
-  /** 读某一层的 MVU 变量表：三层兜底，返回 stat_data（或整张表） */
+  /** 读某一层的 MVU 变量表：三层兜底，挑第一份能解析出好感的数据 */
   async function affReadStat(msgId) {
-    if (msgId === undefined || msgId === null) msgId = affFloor();
+    if (msgId === undefined || msgId === null) msgId = await affFloor();
 
-    // 1) 当前楼层消息里的 data.stat_data（mvu-1029 的读法，最通用）
+    var cands = [];
+    function add(src, v) {
+      if (!v) return;
+      cands.push({ src: src, v: v });
+      if (typeof v === 'object') {
+        if (v.stat_data) cands.push({ src: src + '.stat_data', v: v.stat_data });
+        if (v.display_data) cands.push({ src: src + '.display_data', v: v.display_data });
+      }
+    }
+
+    // 1) 当前楼层消息里的 data（mvu-1029 的读法，最通用）
     var getMsgs = thApi('getChatMessages');
     if (getMsgs) {
       try {
         var msgs = await getMsgs(msgId);
-        var d = msgs && msgs[0] && msgs[0].data;
-        if (d && (d.stat_data || d.display_data)) {
-          affSource = '楼层变量';
-          return d.stat_data || d.display_data;
+        var m0 = msgs && msgs[0];
+        if (m0) {
+          add('楼层变量', m0.data);
+          add('楼层变量', m0.variables);
         }
       } catch (e) {}
     }
@@ -8174,20 +9523,31 @@
     try {
       if (global.Mvu && typeof global.Mvu.getMvuData === 'function') {
         var mv = global.Mvu.getMvuData({ type: 'message', message_id: msgId });
-        if (mv && mv.stat_data) { affSource = 'Mvu.getMvuData'; return mv.stat_data; }
+        add('Mvu.getMvuData', mv && (mv.stat_data || mv));
       }
     } catch (e) {}
 
-    // 3) 变量表（有的世界书直接把好感写在聊天变量里）
+    // 3) 变量表（有的世界书直接把好感写在消息楼层变量里）
     var getVars = thApi('getVariables') || thApi('getAllVariables');
     if (getVars) {
       try {
         var v = await getVars({ type: 'message', message_id: msgId });
         if (!v) v = await getVars();
-        if (v) { affSource = '变量表'; return v.stat_data || v; }
+        add('变量表', v);
       } catch (e) {}
     }
-    return null;
+
+    if (!cands.length) return null;
+    for (var i = 0; i < cands.length; i++) {
+      var map = affMapOf(cands[i].v);
+      if (map && Object.keys(map).length) {
+        affSource = cands[i].src;
+        return cands[i].v;
+      }
+    }
+    // 读到了变量但里面还没有好感：原样返回第一份，让上层显示「还没有好感数据」
+    affSource = cands[0].src;
+    return cands[0].v;
   }
 
   /**
@@ -8202,8 +9562,7 @@
         try {
           var msgs = await getMsgs('0-' + (curId - 1));
           for (var i = (msgs || []).length - 1; i >= 0; i--) {
-            var d = msgs[i] && msgs[i].data;
-            var m = affMapOf(d && (d.stat_data || d.display_data));
+            var m = affMapFromMsg(msgs[i]);
             if (Object.keys(m).length) return m;
           }
         } catch (e) {}
@@ -8213,7 +9572,7 @@
         for (var k = curId - 1; k >= Math.max(1, curId - 8); k--) {
           try {
             var mv = global.Mvu.getMvuData({ type: 'message', message_id: k });
-            var m2 = affMapOf(mv && mv.stat_data);
+            var m2 = affMapOf(mv && (mv.stat_data || mv));
             if (Object.keys(m2).length) return m2;
           } catch (e) {}
         }
@@ -8470,6 +9829,7 @@
     closeMap();
     closeLog();
     closeStory();
+    closeHistory();
     if (!app.player) return;
     if (affCloseTimer) { clearTimeout(affCloseTimer); affCloseTimer = 0; }
 
@@ -8506,6 +9866,7 @@
     // 先 display:block 再画：纸上的字要量高度（竖排组合名要缩到放得下）
     affEl.classList.add('open');
     renderAff();
+    releaseBlockedTelop();   // 开面板前横幅正等着点击：别让它卡在纸后面
     // 下一帧再加 .in：display:none → block 的同一帧加过渡类，动画不会触发
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(function () {
@@ -8742,7 +10103,7 @@
 
   /** 算出这一轮各角色的好感变化（当前楼层 - 上一轮楼层） */
   async function favorLoad() {
-    var cur = affFloor();
+    var cur = await affFloor();
     var now = affMapOf(await affReadStat(cur));
     var before = await affPrevMap(cur);
     var out = {};
@@ -8769,6 +10130,7 @@
     closeMap();
     closeAff();
     closeStory();
+    closeHistory();
     if (!app.player) return;
     ensureLog(app.player);
 
@@ -8821,10 +10183,16 @@
     closeAff();
     closeMap();
     closeStory();
+    closeHistory();
     favorReset();
     // 重播要重新读一遍这一楼：选项可能被选过，也可能是刚手改过的文本。
     // 收口后的正文只剩一支，另一支在 extra 里——先拼回来再播。
-    var text = readFromTavern() || readEmbedded() || app.rawText;
+    // 同层：楼层文本是宿主推下来的，这一页自己看不到聊天，readFromTavern() 拿不到；
+    // 而 readEmbedded() 是构建时嵌进 HTML 的那段开场白——让它优先，就会
+    // 点「重新播放」直接回到开场白。正在播的 app.rawText 才是这一轮的原文。
+    var text = (HOST.on)
+      ? (app.rawText || readFromTavern())
+      : (readFromTavern() || readEmbedded() || app.rawText);
     if (text && /<game>/i.test(text)) {
       var full = text;
       if (global.PJSK_BRANCH) {
@@ -8989,7 +10357,15 @@
     moreEl.innerHTML =
       '<div class="pjsdk-more-card">'
       + '<div class="pjsdk-more-title">更多功能</div>'
-      + '<div class="pjsdk-more-sub">学年人设：开启后由世界书里「一学年 / 二学年」的那组条目'
+      + '<div class="pjsdk-more-sub">界面语言：开启「切换繁体」后，菜单、面板和提示等界面文字'
+      + '改成繁体，台词与剧情文本保持原样。</div>'
+      + '<div class="pjsdk-more-row pjsdk-more-lang" data-lang="trad">'
+      + '<div class="pjsdk-more-label">切换繁体<small>只改界面文字，不影响台词和剧情文本</small></div>'
+      + '<button type="button" class="pjsdk-switch" role="switch" aria-checked="false"'
+      + ' aria-label="切换繁体"></button>'
+      + '</div>'
+      + '<div class="pjsdk-more-sec">学年人设</div>'
+      + '<div class="pjsdk-more-sub">开启后由世界书里「一学年 / 二学年」的那组条目'
       + '替换现在的学生信息，AI 会按那一年的经历来演。</div>'
       + WB_YEARS.map(function (y) {
         return '<div class="pjsdk-more-row" data-year="' + y.key + '">'
@@ -9016,6 +10392,17 @@
         wbToggle(row.getAttribute('data-year'), row.querySelector('.pjsdk-switch'));
       });
     });
+    var langSwitch = moreEl.querySelector('.pjsdk-more-row[data-lang="trad"] .pjsdk-switch');
+    if (langSwitch) {
+      langSwitch.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!global.PJSK_I18N) return;
+        var on = global.PJSK_I18N.toggle();
+        syncLang();
+        HOST.post({ type: 'locale', trad: on });
+      });
+    }
+    syncLang();
 
     var stage = app.player && app.player.root.querySelector('.pjsk-stage');
     (stage || document.body).appendChild(moreEl);
@@ -9027,8 +10414,18 @@
     moreEl.querySelector('.pjsdk-more-note').textContent = text || '';
   }
 
+  function syncLang() {
+    if (!moreEl) return;
+    var btn = moreEl.querySelector('.pjsdk-more-row[data-lang="trad"] .pjsdk-switch');
+    if (!btn) return;
+    var on = !!(global.PJSK_I18N && global.PJSK_I18N.isOn());
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+
   function moreRender() {
     if (!moreEl) return;
+    syncLang();
     WB_YEARS.forEach(function (y) {
       var row = moreEl.querySelector('.pjsdk-more-row[data-year="' + y.key + '"]');
       if (!row) return;
@@ -9138,6 +10535,7 @@
     closeMenu();
     closeSkip();
     ensureMore().classList.add('open');
+    syncLang();
     void wbRefresh();
   }
 
@@ -9383,6 +10781,21 @@
     return l ? l.Character2dId : -1;
   }
 
+  /**
+   * 给按钮图标贴一个内联 SVG 遮罩。
+   * 菜单里那些 .pjsdk-menu-ic 都是 background:currentColor + mask，颜色跟着文字走；
+   * 「说话 / 返回聊天」只有同层宿主才会出现，把两个图形直接写在 JS 里，
+   * 就不用再动 index.html 那一大段样式表。
+   */
+  function maskIcon(el, w, h, svg) {
+    if (!el) return;
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    var u = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") center / 100% 100% no-repeat';
+    el.style.webkitMask = u;
+    el.style.mask = u;
+  }
+
   function mountMenu(player) {
     var stage = player.root.querySelector('.pjsk-stage');
     if (!stage) return;
@@ -9390,6 +10803,16 @@
     // 素材地址是构建期才定下来的，两张 UI 图通过 CSS 变量传进去
     player.root.style.setProperty('--pjsdk-circle', 'url("' + ASSET + 'ui/button_circle_h80.png")');
     player.root.style.setProperty('--pjsdk-dots', 'url("' + ASSET + 'ui/icon_menu_story.png")');
+
+    if (HOST.on) {
+      waitEl = document.createElement('div');
+      waitEl.className = 'pjsdk-wait';
+      waitEl.setAttribute('role', 'status');
+      waitEl.setAttribute('aria-live', 'polite');
+      waitEl.innerHTML = '<span class="pjsdk-wait-spin"></span>'
+        + '<span class="pjsdk-wait-txt">等待回复</span>'
+        + '<span class="pjsdk-wait-dots"><i></i><i></i><i></i></span>';
+    }
 
     menuBackdrop = document.createElement('div');
     menuBackdrop.className = 'pjsdk-menu-backdrop';
@@ -9410,17 +10833,6 @@
       else openMenu();
     });
 
-    fullBtn = document.createElement('button');
-    fullBtn.type = 'button';
-    fullBtn.className = 'pjsdk-full';
-    fullBtn.title = '全屏';
-    fullBtn.setAttribute('aria-label', '全屏');
-    fullBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      toggleFull();
-    });
-
     menuPanel = document.createElement('div');
     menuPanel.className = 'pjsdk-menu-panel';
     // 里面再包一层：留白放内层，面板本体才能真的 height:0 收干净
@@ -9429,6 +10841,8 @@
       + '<div class="pjsdk-menu-close" role="button" tabindex="0" aria-label="关闭"></div>'
       + '<button type="button" class="pjsdk-menu-btn" data-k="replay">'
       + '<i class="pjsdk-menu-ic play"></i><span>重新播放</span></button>'
+      + '<button type="button" class="pjsdk-menu-btn" data-k="history">'
+      + '<i class="pjsdk-menu-ic history"></i><span>播放历史</span></button>'
       + '<button type="button" class="pjsdk-menu-btn" data-k="story">'
       + '<i class="pjsdk-menu-ic story"></i><span>剧情</span></button>'
       + '<button type="button" class="pjsdk-menu-btn" data-k="map">'
@@ -9443,6 +10857,15 @@
       + '<button type="button" class="pjsdk-menu-btn pjsdk-menu-sq" data-k="more">'
       + '<i class="pjsdk-menu-ic more"></i><span>更多</span></button>'
       + '</div>'
+      // 同层宿主才有「对话 / 返回酒馆」：楼上那套浮动按钮并进菜单里，画面干净
+      + (HOST.on
+        ? '<div class="pjsdk-menu-row">'
+          + '<button type="button" class="pjsdk-menu-btn pjsdk-menu-sq" data-k="speak">'
+          + '<i class="pjsdk-menu-ic speak"></i><span>对话</span></button>'
+          + '<button type="button" class="pjsdk-menu-btn pjsdk-menu-sq" data-k="chat">'
+          + '<i class="pjsdk-menu-ic chat"></i><span>返回酒馆</span></button>'
+          + '</div>'
+        : '')
       + '<div class="pjsdk-menu-speed">'
       + '<div class="pjsdk-menu-speed-label">播放速度</div>'
       + '<div class="pjsdk-menu-chips">'
@@ -9461,6 +10884,10 @@
     menuPanel.querySelector('[data-k="replay"]').addEventListener('click', function (e) {
       e.stopPropagation();
       replay();
+    });
+    menuPanel.querySelector('[data-k="history"]').addEventListener('click', function (e) {
+      e.stopPropagation();
+      openHistory();
     });
     menuPanel.querySelector('[data-k="log"]').addEventListener('click', function (e) {
       e.stopPropagation();
@@ -9487,6 +10914,32 @@
       openAff();
     });
 
+    // 同层：把「对话 / 返回酒馆」挂进菜单，按钮自己的活交给宿主做
+    // （跨域 iframe 里开不了宿主那层输入面板，只能发消息过去）
+    var bSpeak = menuPanel.querySelector('[data-k="speak"]');
+    var bChat = menuPanel.querySelector('[data-k="chat"]');
+    if (bSpeak && bChat) {
+      maskIcon(bSpeak.querySelector('.pjsdk-menu-ic'), 24, 20,
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 27'>"
+        + "<path d='M6 1h20a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H16.2L8 27v-6H6a6 6 0 0 1-6-6V7a6 6 0 0 1 6-6z'/></svg>");
+      maskIcon(bChat.querySelector('.pjsdk-menu-ic'), 24, 20,
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'>"
+        + "<path d='M12.6 0 0 12l12.6 12v-7.2H32V7.2H12.6z'/></svg>");
+      // 四个字在 68px 方块里放不下，比「说话」小一号
+      var sChat = bChat.querySelector('span');
+      if (sChat) sChat.style.fontSize = '13px';
+      bSpeak.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenu();
+        HOST.post({ type: 'ui', action: 'speak' });
+      });
+      bChat.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenu();
+        HOST.post({ type: 'ui', action: 'chat' });
+      });
+    }
+
     speedChips = [].slice.call(menuPanel.querySelectorAll('.pjsdk-chip'));
     speedChips.forEach(function (chip) {
       chip.addEventListener('click', function (e) {
@@ -9497,8 +10950,8 @@
 
     stage.appendChild(menuBackdrop);
     stage.appendChild(menuBtn);
-    stage.appendChild(fullBtn);
     stage.appendChild(menuPanel);
+    if (waitEl) stage.appendChild(waitEl);
 
     // 面板高度＝内容的自然高度（进 DOM 之后才量得出来；开合动画要用）
     var inner = menuPanel.querySelector('.pjsdk-menu-inner');
@@ -9514,6 +10967,7 @@
       if (e.key !== 'Escape') return;
       if (skipEl && skipEl.classList.contains('open')) { closeSkip(); return; }
       if (moreEl && moreEl.classList.contains('open')) { closeMorePanel(); return; }
+      if (historyUI() && historyUI().escape && historyUI().escape()) return;
       if (storyUI() && storyUI().escape && storyUI().escape()) return;
       if (affEl && affEl.classList.contains('open')) { closeAff(); return; }
       if (logEl && logEl.classList.contains('open')) { closeLog(); return; }
@@ -9733,6 +11187,7 @@
 
     // 新的一轮：记录从第一句重新算
     app.progressIndex = 0;
+    endSent = false;
     closeLog();
     favorReset();
     // 这一轮的好感变化 / 当前剧情线：跟下面的模型加载并行算，尽量赶在开口前就绪
@@ -9952,6 +11407,12 @@
         if (actWho > 0) armPoseReset(actWho, e.index);
       }
       if (global.PJSK_BRANCH) global.PJSK_BRANCH.onProgress(e.index);
+      // 演到最后一句了：告诉宿主这一轮已经到底，它可以准备下一段
+      // （不等 endTelop，收尾横幅不影响「该发下一轮了」这个判断）
+      if (HOST.on && !endSent && e.index >= lastSnippet()) {
+        endSent = true;
+        HOST.post({ type: 'end', index: e.index, total: (app.scenario && app.scenario.Snippets || []).length });
+      }
     });
     // 动作节拍（2 秒等待）可点击跳过。播放器预留了 inputtedWaitSkip 字段但上游没人置位，
     // 这里接上：舞台点击置 true，50ms 后自动撤掉——等待循环 16ms 一帧肯定读得到，
@@ -9966,6 +11427,7 @@
     mountAutoButton(app.player);
     mountMenu(app.player);
     mountMouth(app.player);
+    startTelopGuard();
     applySpeed(initialSpeed());
     // 方便调试 / 测试：PJSK_APP.setAuto(true)
     app.setAuto = function (on) { if (app.player) app.player.setAuto(!!on); };
@@ -9979,11 +11441,15 @@
     app.sendIntent = sendIntent;         // 地图 / 剧情共用的「发给 AI」
     app.stageToast = mapToast;
     app.openStory = openStory;           // 剧情面板（story.js 提供本体）
+    app.openHistory = openHistory;       // 播放历史面板（history.js 提供本体）
     app.hideHint = hideHint;
     app.closeStory = closeStory;
     // 好感：面板开关 + 数据（测试 / 世界书调试可以直接塞一份）
     app.openAff = openAff;
     app.closeAff = closeAff;
+    app.setWaiting = setWait;            // 测试 / 调试：手动开关「等待回复」
+    app.isWaiting = function () { return waitOn; };
+    app.profileUrl = profileUrl;         // 播放历史头像复用同一套地址规则
     app.affUnits = AFF_UNITS;
     Object.defineProperty(app, 'affection', { get: function () { return affData; } });
     app.readAffection = affLoad;
@@ -10042,12 +11508,23 @@
       return out;
     };
 
-    var text = readEmbedded() || readFromTavern();
+    var embedded = readEmbedded();
+    // 同层：这一页里嵌着的开场白也交给宿主调度
+    //（有楼层就演楼层，没有才演开场白）。自己先演一遍的话，宿主 ready 之后
+    // 又推一次 intro，等于同一段开场白连播两遍、进度还会被重置。
+    if (HOST.on) {
+      booted = true;
+      postReady({ intro: !!embedded, idle: true });
+      flushQueued();
+      return;
+    }
+    var text = embedded || readFromTavern();
     if (!text) {
       text = global.PJSK_DEMO_TEXT || '';
       console.info('[pjsdk] 没找到 <game>，播内置示例');
     }
-    await play(text, '首屏');
+    await play(text, embedded ? '开场' : '首屏');
+    booted = true;
   }
 
   global.PJSK_APP = app;
@@ -10056,6 +11533,105 @@
   app.loadBranch = loadBranch;
   app.lastSnippet = lastSnippet;
   if (global.PJSK_BRANCH) global.PJSK_BRANCH.init(app);
+
+  /* ---------------- 同层：宿主的指令入口 ----------------
+   * fullscreen.mjs 用 postMessage 把剧本推下来。换剧本走的是同一条 play()，
+   * 舞台会重建（库的 load() 每次 new Stage），但 iframe、素材索引、HTTP 缓存
+   * 和已解码的纹路都还在，所以比「一个新楼层一套新 iframe」快得多。
+   */
+  app.hostMode = HOST.on;
+  app.hostPost = HOST.post;
+  app.playScript = function (text, label) { return play(text, label || '宿主'); };
+
+  /** 宿主推下来的剧本：内核没好就先存着，boot() 结束时补播 */
+  function hostScript(d) {
+    if (!booted) {
+      queued = d;
+      HOST.post({ type: 'queued', id: d.id || null });
+      return;
+    }
+    setWait(false);   // 新剧本到了：等待回复的提示收掉
+    // 开场白的名字框 / 选项 / 世界面板可能正开着：新剧本进来先把它们收掉，
+    // 不然面板会盖在刚开演的画面，点一下还会把剧本推回开场白
+    try {
+      if (global.PJSK_INTRO && global.PJSK_INTRO.abort) global.PJSK_INTRO.abort();
+    } catch (e) { /* 开场版才有这一段，播放器版没有 */ }
+    var t = d.type === 'intro'
+      ? (readEmbedded() || global.PJSK_DEMO_TEXT || '')
+      : String(d.text || '');
+    if (!t) {
+      HOST.post({ type: 'loaded', ok: false, id: d.id || null, reason: 'empty' });
+      return;
+    }
+    app.playingHistory = false;
+    play(t, d.type === 'intro' ? '开场' : '宿主剧本').then(function (ok) {
+      HOST.post({
+        type: 'loaded', ok: !!ok, id: d.id || null,
+        progress: app.progressIndex, clothes: app.clothes || {},
+      });
+    }).catch(function (e) {
+      HOST.post({ type: 'loaded', ok: false, id: d.id || null, reason: String((e && e.message) || e) });
+    });
+  }
+
+  /** 内核好了：把之前存下的剧本补播 */
+  function flushQueued() {
+    if (!queued) return;
+    var d = queued;
+    queued = null;
+    hostScript(d);
+  }
+
+  if (HOST.on) {
+    global.addEventListener('message', function (ev) {
+      var d = ev.data;
+      if (!d || d.source !== 'pjsk-host') return;
+      if (d.type === 'suspend') {
+        // 宿主把全屏层收起来了：常驻的页面不该在后台继续 AUTO 推进，
+        // 否则关掉看两眼聊天再回来，剧情已经跑完了
+        var p1 = app.player;
+        if (p1 && p1.setAuto) {
+          if (hostAutoSaved == null) hostAutoSaved = !!p1.auto;
+          p1.setAuto(false);
+        }
+      } else if (d.type === 'resume') {
+        var p2 = app.player;
+        if (p2 && p2.setAuto && hostAutoSaved != null) p2.setAuto(hostAutoSaved);
+        hostAutoSaved = null;
+      } else if (d.type === 'script' || d.type === 'intro') {
+        hostScript(d);
+      } else if (d.type === 'hello') {
+        postReady({
+          intro: !!readEmbedded(),
+          progress: app.progressIndex, clothes: app.clothes || {},
+        });
+      } else if (d.type === 'fit') {
+        // 宿主告诉你「屏幕上真正能看见的是多大」。跨站 iframe + 系统显示缩放时，
+        // 这一页的 innerHeight 会比可见区大一圈，按 100vh 排版就会把底部台词排到
+        // 屏幕外。把尺寸换成宿主给的实际像素，根盒就正好落在可见区里。
+        if (d.w > 0 && d.h > 0) {
+          var de = document.documentElement;
+          de.style.setProperty('--pjsdk-fit-w', d.w + 'px');
+          de.style.setProperty('--pjsdk-fit-h', d.h + 'px');
+          de.classList.add('pjsdk-fit');   // 只有这时才让下面那套 contain 样式生效
+        }
+      } else if (d.type === 'pending') {
+        setWait(!!d.on);
+      } else if (d.type === 'state') {
+        HOST.post({
+          type: 'state', booted: booted, progress: app.progressIndex,
+          total: (app.scenario && app.scenario.Snippets || []).length,
+          clothes: app.clothes || {},
+        });
+      }
+    });
+
+    // 视口变了（旋屏、宿主把 iframe 缩进可视区）就补报一次，宿主据此重算
+    global.addEventListener('resize', function () {
+      var v = viewportSize();
+      HOST.post({ type: 'viewport', vw: v.vw, vh: v.vh });
+    });
+  }
   // 手机竖屏 → 横屏：尽早判定，免得先竖着闪一下再转过去
   LAND.watch();
   app.landscape = LAND;
@@ -11109,6 +12685,760 @@ return {
     },
   };
 })(window);
+
+</script>
+  <script>
+/* ---- player/history.js ---- */
+/**
+ * 播放历史面板：列出历史楼层里带 <game> 的 AI 对话，点一条就能回放那一段。
+ *
+ * 数据来源（酒馆内实时读，同层模式经 boot.js 的 RPC 桥）：
+ *   getLastMessageId / getChatMessages(message_id_range, { role:'assistant' })
+ *   · 默认先取最新 8 条，底部「加载更多」再往前翻 8 条，直到最早一话
+ *   · 显示顺序：最新在最上面；卡片标题是「第N话」（N = message_id + 1）
+ *   · 卡片预览只放 <game> 块里的正文：旁白 + 角色台词（去掉导演指令和
+ *     角色括号里的动作/表情指令，即「普通-摇头;平静」这类）
+ *   · 右侧角色头像取该楼层里说过话 / 有动作的角色（按首次登场排序）
+ *   · 右侧「i」按钮弹层显示该楼层 <game> 块内的完整原文（含所有指令）
+ *   · 点卡片关闭面板并播放那层；非最新一话的回放不写回聊天楼层
+ *
+ * 依赖：PJSK_APP（player.root / charMap / profileUrl / play）、PJSK_PARSER、PJSK_CONFIG。
+ */
+(function (global) {
+  'use strict';
+
+  var app = global.PJSK_APP;
+  var P = global.PJSK_PARSER || {};
+
+  var PAGE = 8;        // 默认 / 每次加载更多的条数
+  var CHUNK = 20;      // 一次向酒馆要多少个楼层的消息
+
+  var wrap = null;
+  var bgEl = null;
+  var listEl = null;
+  var moreBtn = null;
+  var modalEl = null;
+  var modalTitleEl = null;
+  var modalBodyEl = null;
+
+  var openFlag = false;
+  var gen = 0;             // 打开代际：关掉重开时丢弃上一次还在飞的请求
+  var loading = false;
+  var fetched = [];        // 已从酒馆解析出的全部条目（最新在前）
+  var shown = 0;           // 当前展示到第几条：默认 8，「加载更多」+8
+  var lastId = -1;
+  var nextMax = null;      // 下一次往更早翻时，从哪个楼层开始
+  var exhausted = false;
+  var lastError = '';
+  var lastBg = '';
+  var modalEntry = null;
+
+  var PALETTE = ['#4455dd', '#88aa22', '#ee1166', '#e68a00', '#884499',
+                 '#2f8fd8', '#c8643e', '#4d8f6b'];
+
+  /* ---------------- 酒馆接口（同层时是 boot.js 挂的影子对象） ---------------- */
+
+  function thApi(name) {
+    try {
+      if (global.TavernHelper && typeof global.TavernHelper[name] === 'function') {
+        return global.TavernHelper[name].bind(global.TavernHelper);
+      }
+      if (typeof global[name] === 'function') return global[name];
+    } catch (e) { /* ignore */ }
+    try {
+      var p = global.parent;
+      if (p && p !== global) {
+        if (p.TavernHelper && typeof p.TavernHelper[name] === 'function') {
+          return p.TavernHelper[name].bind(p.TavernHelper);
+        }
+        if (typeof p[name] === 'function') return p[name].bind(p);
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  /* ---------------- 角色 / 头像 ---------------- */
+
+  function charOf(name) {
+    var n = String(name || '').trim();
+    if (!n) return null;
+    var C = global.PJSK_CONFIG;
+    var dir = (C && typeof C.resolveCharacter === 'function') ? C.resolveCharacter(n) : null;
+    var c = dir && app && app.charMap && app.charMap[dir];
+    if (!c) return null;
+    var url = '';
+    try { if (typeof app.profileUrl === 'function') url = app.profileUrl(c.charId) || ''; } catch (e) { /* ignore */ }
+    return { key: dir, id: c.charId, name: c.name || n, url: url };
+  }
+
+  function colorOf(name) {
+    var s = String(name || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return PALETTE[Math.abs(h) % PALETTE.length];
+  }
+
+  function fallbackAva(ch) {
+    var el = document.createElement('span');
+    el.className = 'pjsdk-hist-ava-fallback';
+    el.textContent = String(ch.name || '？').charAt(0);
+    el.title = ch.name || '';
+    el.style.background = colorOf(ch.name || ch.key);
+    return el;
+  }
+
+  function avatarEl(ch) {
+    if (!ch.url) return fallbackAva(ch);
+    var img = document.createElement('img');
+    img.className = 'pjsdk-hist-ava';
+    img.src = ch.url;
+    img.alt = ch.name || '';
+    img.title = ch.name || '';
+    img.loading = 'lazy';
+    img.draggable = false;
+    img.addEventListener('error', function () {
+      if (img.parentNode) img.parentNode.replaceChild(fallbackAva(ch), img);
+    });
+    return img;
+  }
+
+  function avatarsEl(chars) {
+    var box = document.createElement('div');
+    box.className = 'pjsdk-hist-avas';
+    var list = chars || [];
+    var show = list;
+    var more = 0;
+    if (list.length > 3) { show = list.slice(0, 2); more = list.length - 2; }
+    show.forEach(function (ch) { box.appendChild(avatarEl(ch)); });
+    if (more > 0) {
+      var m = document.createElement('span');
+      m.className = 'pjsdk-hist-ava-more';
+      m.textContent = '+' + more;
+      m.title = list.slice(2).map(function (c) { return c.name; }).join('、');
+      box.appendChild(m);
+    }
+    return box;
+  }
+
+  /* ---------------- 解析一层楼 ---------------- */
+
+  function clean(s) { return String(s == null ? '' : s).trim(); }
+
+  /**
+   * 一条消息 -> 历史条目；不是「带 <game> 的 AI 楼层」返回 null。
+   * 预览文本由 PJSK_PARSER.parse 事件拼出来：meta / flag / 括号动作表情都被
+   * 解析器自己吃掉，只剩旁白和「角色：「台词」」——正好符合选择条要的干净文本。
+   */
+  function buildEntry(m) {
+    if (!m) return null;
+    if (m.role === 'user' || m.is_user === true) return null;
+    if (m.role && m.role !== 'assistant') return null;
+
+    var text = (m.message != null && m.message !== '') ? String(m.message) : String(m.mes || '');
+    if (!text || text.indexOf('<game>') < 0) return null;
+
+    var body = P.extractLastBlock ? P.extractLastBlock(text) : '';
+    if (!body || !body.trim()) return null;
+
+    var parsed = P.parse ? P.parse(body) : { events: [] };
+    var events = (parsed && parsed.events) || [];
+    var parts = [];
+    var chars = [];
+    var seen = {};
+
+    function addChar(name) {
+      var c = charOf(name);
+      if (!c || seen[c.key]) return;
+      seen[c.key] = 1;
+      chars.push(c);
+    }
+
+    events.forEach(function (ev) {
+      if (!ev || !ev.type) return;
+      if (ev.type === 'line') {
+        addChar(ev.speaker);
+        var t = clean(ev.text);
+        if (!t) return;
+        var who = clean(ev.speaker);
+        parts.push((who ? who + '：' : '') + '「' + t + '」');
+      } else if (ev.type === 'narration') {
+        var n = clean(ev.text);
+        if (n) parts.push(n);
+      } else if (ev.type === 'act') {
+        addChar(ev.speaker);
+      } else if (ev.type === 'meta' && ev.key === 'fulltext') {
+        var ft = clean(ev.value);
+        if (ft) parts.push(ft);
+      }
+    });
+
+    var id = Number(m.message_id);
+    if (!isFinite(id)) id = 0;
+    return {
+      id: id,
+      floor: id + 1,
+      text: text,
+      body: String(body).replace(/\r\n?/g, '\n'),
+      preview: parts.join('\n'),
+      chars: chars,
+    };
+  }
+
+  /* ---------------- DOM ---------------- */
+
+  function ensure() {
+    if (wrap) return wrap;
+    var stage = app && app.player && app.player.root.querySelector('.pjsk-stage');
+    if (!stage) return null;
+
+    wrap = document.createElement('div');
+    wrap.className = 'pjsdk-hist';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-label', '历史对话');
+    wrap.innerHTML =
+      '<div class="pjsdk-hist-bg"></div>'
+      + '<div class="pjsdk-hist-scrim"></div>'
+      + '<div class="pjsdk-hist-panel">'
+      +   '<div class="pjsdk-hist-head"><span class="a">历史</span><span class="b">对话</span></div>'
+      +   '<div class="pjsdk-hist-scroll">'
+      +     '<div class="pjsdk-hist-list"></div>'
+      +     '<button type="button" class="pjsdk-hist-more" hidden>加载更多</button>'
+      +   '</div>'
+      + '</div>'
+      + '<button type="button" class="pjsdk-hist-close" aria-label="关闭" title="关闭（Esc）"></button>'
+      + '<div class="pjsdk-hist-modal">'
+      +   '<div class="pjsdk-hist-modal-box">'
+      +     '<div class="pjsdk-hist-modal-head">'
+      +       '<div class="pjsdk-hist-modal-title"></div>'
+      +       '<button type="button" class="pjsdk-hist-modal-x">关闭</button>'
+      +     '</div>'
+      +     '<pre class="pjsdk-hist-modal-body"></pre>'
+      +   '</div>'
+      + '</div>';
+    wrap.addEventListener('click', function (e) { e.stopPropagation(); });
+
+    bgEl = wrap.querySelector('.pjsdk-hist-bg');
+    listEl = wrap.querySelector('.pjsdk-hist-list');
+    moreBtn = wrap.querySelector('.pjsdk-hist-more');
+    modalEl = wrap.querySelector('.pjsdk-hist-modal');
+    modalTitleEl = wrap.querySelector('.pjsdk-hist-modal-title');
+    modalBodyEl = wrap.querySelector('.pjsdk-hist-modal-body');
+
+    wrap.querySelector('.pjsdk-hist-close').addEventListener('click', function (e) {
+      e.stopPropagation();
+      close();
+    });
+    moreBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      loadMore();
+    });
+    wrap.querySelector('.pjsdk-hist-modal-x').addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeInfo();
+    });
+    modalEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (e.target === modalEl) closeInfo();
+    });
+
+    stage.appendChild(wrap);
+    return wrap;
+  }
+
+  function pickBg() {
+    var pool = (global.PJSK && global.PJSK.defaultBg) || [];
+    if (!bgEl) return;
+    if (!pool.length) { bgEl.style.backgroundImage = ''; return; }
+    var pick = lastBg;
+    for (var i = 0; i < 6 && pick === lastBg; i++) {
+      pick = pool[Math.floor(Math.random() * pool.length)];
+    }
+    lastBg = pick;
+    bgEl.style.backgroundImage = 'url("' + String(pick).replace(/"/g, '%22') + '")';
+  }
+
+  function rowEl(en) {
+    var row = document.createElement('div');
+    row.className = 'pjsdk-hist-row';
+    row.dataset.id = String(en.id);
+
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'pjsdk-hist-card';
+    card.setAttribute('aria-label', '播放第' + en.floor + '话');
+
+    var title = document.createElement('div');
+    title.className = 'pjsdk-hist-title';
+    title.textContent = '第' + en.floor + '话';
+    card.appendChild(title);
+
+    var desc = document.createElement('div');
+    desc.className = 'pjsdk-hist-desc';
+    desc.textContent = en.preview || '（这一楼没有可显示的台词）';
+    card.appendChild(desc);
+
+    if (en.chars && en.chars.length) card.appendChild(avatarsEl(en.chars));
+
+    card.addEventListener('click', function (e) {
+      e.stopPropagation();
+      choose(en);
+    });
+    row.appendChild(card);
+
+    var info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'pjsdk-hist-info';
+    info.textContent = 'i';
+    info.title = '查看完整文本';
+    info.setAttribute('aria-label', '查看第' + en.floor + '话完整文本');
+    info.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openInfo(en);
+    });
+    row.appendChild(info);
+    return row;
+  }
+
+  function displayed() {
+    var n = Math.min(shown, fetched.length);
+    return n > 0 ? fetched.slice(0, n) : [];
+  }
+
+  function hasMore() {
+    return fetched.length > shown || !exhausted;
+  }
+
+  function render() {
+    if (!listEl) return;
+    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+
+    var list = displayed();
+    if (!list.length) {
+      var d = document.createElement('div');
+      d.className = 'pjsdk-hist-empty';
+      if (loading) d.textContent = '正在读取历史对话…';
+      else if (lastError) {
+        d.textContent = lastError === 'notavern'
+          ? '不在酒馆里，读不到历史对话（本地预览时正常）'
+          : '读取历史对话失败：' + lastError;
+      } else {
+        d.textContent = '还没有可播放的历史对话';
+      }
+      listEl.appendChild(d);
+    } else {
+      list.forEach(function (en) { listEl.appendChild(rowEl(en)); });
+      if (!loading && lastError) {
+        var er = document.createElement('div');
+        er.className = 'pjsdk-hist-error';
+        er.textContent = lastError === 'notavern'
+          ? '读不到酒馆消息了（接口不可用）'
+          : '读取失败：' + lastError;
+        listEl.appendChild(er);
+      }
+      if (!loading && !lastError && exhausted && fetched.length <= shown) {
+        var end = document.createElement('div');
+        end.className = 'pjsdk-hist-end';
+        end.textContent = '已经到最早的一话了';
+        listEl.appendChild(end);
+      }
+    }
+
+    if (loading && fetched.length) {
+      moreBtn.hidden = false;
+      moreBtn.disabled = true;
+      moreBtn.textContent = '读取中…';
+    } else if (!loading && list.length && hasMore()) {
+      moreBtn.hidden = false;
+      moreBtn.disabled = false;
+      moreBtn.textContent = '加载更多';
+    } else {
+      moreBtn.hidden = true;
+      moreBtn.disabled = false;
+    }
+  }
+
+  /* ---------------- 读历史 ---------------- */
+
+  function getLastId() {
+    return Promise.resolve().then(function () {
+      var fn = thApi('getLastMessageId');
+      if (fn) return fn();
+      var cur = thApi('getCurrentMessageId');
+      if (cur) return cur();
+      return -1;
+    }).then(function (v) {
+      var n = Number(v);
+      return isFinite(n) && n >= 0 ? Math.floor(n) : -1;
+    });
+  }
+
+  async function loadUntil(target, myGen) {
+    if (loading) return;
+    loading = true;
+    lastError = '';
+    render();
+    try {
+      if (nextMax === null) {
+        lastId = await getLastId();
+        if (myGen !== gen) return;
+        if (lastId < 0) { exhausted = true; nextMax = -1; return; }
+        nextMax = lastId;
+      }
+      var fn = thApi('getChatMessages');
+      if (!fn) {
+        var e0 = new Error('noapi');
+        e0.noapi = true;
+        throw e0;
+      }
+      var guard = 0;
+      while (fetched.length < target && !exhausted && guard++ < 80) {
+        if (nextMax < 0) { exhausted = true; break; }
+        var start = Math.max(0, nextMax - CHUNK + 1);
+        var range = start + '-' + nextMax;
+        var arr;
+        try {
+          arr = await fn(range, { role: 'assistant' });
+        } catch (err0) {
+          if (err0 && err0.noapi) throw err0;
+          // 个别版本不认第二个参数：退回只传区间，再自己过滤
+          arr = await fn(range);
+        }
+        if (myGen !== gen) return;
+        arr = arr || [];
+        for (var i = arr.length - 1; i >= 0; i--) {
+          var en = buildEntry(arr[i]);
+          if (!en) continue;
+          var dup = false;
+          for (var k = 0; k < fetched.length; k++) {
+            if (fetched[k].id === en.id) { dup = true; break; }
+          }
+          if (!dup) fetched.push(en);
+        }
+        nextMax = start - 1;
+        if (start <= 0) exhausted = true;
+      }
+    } catch (e) {
+      if (myGen !== gen) return;
+      var msg = String((e && e.message) || e);
+      lastError = (e && e.noapi) || /noapi|timeout:getChatMessages|timeout:getLastMessageId/i.test(msg)
+        ? 'notavern' : msg;
+      if (!fetched.length) exhausted = true;
+    } finally {
+      if (myGen === gen) {
+        loading = false;
+        render();
+      }
+    }
+  }
+
+  function loadMore() {
+    if (loading || !openFlag || !hasMore()) return;
+    shown += PAGE;
+    if (fetched.length >= shown) { render(); return; }
+    void loadUntil(shown, gen);
+  }
+
+  /* ---------------- 完整文本弹层 ---------------- */
+
+  function openInfo(entry) {
+    if (!entry || !modalEl) return;
+    modalEntry = entry;
+    modalTitleEl.textContent = '第' + entry.floor + '话 · <game> 完整文本';
+    modalBodyEl.textContent = entry.body;
+    modalEl.classList.add('open');
+    modalBodyEl.scrollTop = 0;
+  }
+
+  function closeInfo() {
+    if (!modalEl) return;
+    modalEl.classList.remove('open');
+    modalEntry = null;
+  }
+
+  /* ---------------- 选择 / 回放 ---------------- */
+
+  function choose(entry) {
+    if (!entry) return;
+    var latestId = fetched.length ? fetched[0].id : -1;
+    close();
+    if (!app || typeof global.PJSK_APP.play !== 'function') return;
+    // 非最新一话属于「看历史」：回放时即使有选项也不写回当前楼层
+    app.playingHistory = entry.id !== latestId;
+    try {
+      Promise.resolve(global.PJSK_APP.play(entry.text, '历史')).catch(function (e) {
+        console.error('[pjsk-history] 播放失败', e);
+      });
+    } catch (e) {
+      console.error('[pjsk-history] 播放失败', e);
+    }
+  }
+
+  /* ---------------- 开 / 关 ---------------- */
+
+  function open() {
+    if (openFlag) return;
+    if (!app || !app.player) return;
+    if (!ensure()) return;
+
+    openFlag = true;
+    gen++;
+    loading = false;
+    fetched = [];
+    shown = PAGE;
+    lastId = -1;
+    nextMax = null;
+    exhausted = false;
+    lastError = '';
+    closeInfo();
+    wrap.classList.add('open');
+    pickBg();
+
+    // 打开面板就暂停自动播放，免得一边翻历史一边剧情往后跑
+    try { if (app.player.auto) app.player.setAuto(false); } catch (e) { /* ignore */ }
+
+    render();
+    void loadUntil(PAGE, gen);
+  }
+
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    gen++;
+    loading = false;
+    closeInfo();
+    if (wrap) {
+      wrap.classList.remove('open');
+      var active = document.activeElement;
+      if (active && wrap.contains(active) && active.blur) active.blur();
+    }
+  }
+
+  global.PJSK_HISTORY_UI = {
+    open: open,
+    close: close,
+    isOpen: function () { return openFlag; },
+    escape: function () {
+      if (!openFlag) return false;
+      if (modalEl && modalEl.classList.contains('open')) {
+        closeInfo();
+        return true;
+      }
+      close();
+      return true;
+    },
+    debug: function () {
+      return {
+        open: openFlag,
+        loading: loading,
+        count: displayed().length,
+        total: fetched.length,
+        shown: shown,
+        exhausted: exhausted,
+        error: lastError,
+        lastId: lastId,
+        nextMax: nextMax,
+        modal: !!(modalEl && modalEl.classList.contains('open')),
+        modalEntry: modalEntry ? modalEntry.floor : 0,
+        floors: displayed().map(function (e) {
+          return { id: e.id, floor: e.floor, chars: e.chars.length,
+            preview: e.preview.slice(0, 80) };
+        }),
+      };
+    },
+    entries: function () { return displayed(); },
+  };
+})(window);
+
+</script>
+  <script>
+/* ---- player/i18n.js ---- */
+/**
+ * 界面繁体（菜单 → 更多 → 切换繁体）
+ *
+ * 只改「界面文字」：把 DOM 里我们自己的按钮、面板、提示文字从简体折成繁体，
+ * 关掉时再按记录还原。台词 / 字幕 / 历史原文 / 剧情简介这些内容文本不动
+ * （见 EXCLUDE：播放器的对话框与场景横幅、历史预览与完整原文、记录正文、
+ *   剧情面板的横幅列表 / 简介 / 角色栏）。
+ *
+ * 实现：MutationObserver 守着 body。新加的节点、改过的 textContent 和
+ * title / aria-label / placeholder / alt 都会被折一次；自己写回去的改动
+ * 跟记录里的 out 一样，直接跳过，不会来回打架。
+ * 状态记在 localStorage（下次打开还是繁体）。
+ */
+(function (global) {
+  'use strict';
+
+  var KEY = 'pjsdk.trad';
+  var ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+
+  // 这些容器里是内容文本（AI 演的台词 / 历史记录 / 剧情资料），不能转
+  var EXCLUDE = [
+    '.pjsk-dlg-body', '.pjsk-dlg-name', '.pjsk-dlg-namebar',
+    '.pjsk-fx-telop-text', '.pjsk-fx-place-text',
+    '.pjsdk-hist-desc', '.pjsdk-hist-modal-body',
+    '.pjsdk-log-name', '.pjsdk-log-text',
+    '.pjsdk-story .banner-list', '.pjsdk-story .rail',
+    '.pjsdk-story .story__body', '.pjsdk-story .story__name',
+    '.pjsdk-story .story__chip', '.pjsdk-story .story__tail',
+    '.pjsdk-story-send-title',
+    '#pjsdk-raw', 'textarea', 'script', 'style', 'noscript', 'code',
+    '[data-i18n-skip]'
+  ].join(',');
+
+  var CJK = /[\u3400-\u9fff]/;
+
+  var on = false;
+  var observer = null;
+  var textRec = new WeakMap();
+  var attrRec = new WeakMap();
+  var textSet = new Set();
+  var attrSet = new Set();
+
+  function conv(s) {
+    var f = global.PJSK_S2T;
+    return typeof f === 'function' ? f(s) : s;
+  }
+
+  function isExcluded(el) {
+    if (!el || el.nodeType !== 1) return false;
+    try { return !!(el.closest && el.closest(EXCLUDE)); } catch (e) { return false; }
+  }
+
+  function convertText(node) {
+    if (!on || !node || node.nodeType !== 3) return;
+    if (isExcluded(node.parentElement)) return;
+    var cur = node.nodeValue;
+    if (!cur || !CJK.test(cur)) return;
+    var rec = textRec.get(node);
+    if (rec && cur === rec.out) return;
+    var out = conv(cur);
+    if (out === cur) return;
+    textRec.set(node, { src: cur, out: out });
+    textSet.add(node);
+    node.nodeValue = out;
+  }
+
+  function convertAttr(el, name) {
+    if (!on || !el || el.nodeType !== 1) return;
+    if (isExcluded(el)) return;
+    var cur;
+    try { cur = el.getAttribute(name); } catch (e) { return; }
+    if (cur == null || !CJK.test(cur)) return;
+    var rec = attrRec.get(el);
+    var r = rec && rec[name];
+    if (r && r.out === cur) return;
+    var out = conv(cur);
+    if (out === cur) return;
+    if (!rec) { rec = {}; attrRec.set(el, rec); }
+    rec[name] = { src: cur, out: out };
+    attrSet.add(el);
+    el.setAttribute(name, out);
+  }
+
+  function convertAttrs(el) {
+    for (var i = 0; i < ATTRS.length; i++) convertAttr(el, ATTRS[i]);
+  }
+
+  function processNode(root) {
+    if (!on || !root) return;
+    if (root.nodeType === 3) { convertText(root); return; }
+    if (root.nodeType !== 1) return;
+    if (isExcluded(root)) return;
+    convertAttrs(root);
+    var doc = root.ownerDocument || document;
+    if (typeof doc.createTreeWalker !== 'function') return;
+    var walker = doc.createTreeWalker(root, 1 | 4, {
+      acceptNode: function (node) {
+        if (node.nodeType === 1) {
+          // FILTER_REJECT：整棵子树都不进来（内容区 / textarea / script）
+          return isExcluded(node) ? 2 : 1;
+        }
+        return 1;
+      },
+    });
+    var n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeType === 3) convertText(n);
+      else if (n.nodeType === 1) convertAttrs(n);
+    }
+  }
+
+  function onMutations(records) {
+    if (!on) return;
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      if (r.type === 'childList') {
+        for (var j = 0; j < r.addedNodes.length; j++) processNode(r.addedNodes[j]);
+      } else if (r.type === 'characterData') {
+        convertText(r.target);
+      } else if (r.type === 'attributes') {
+        convertAttr(r.target, r.attributeName);
+      }
+    }
+  }
+
+  function enable() {
+    if (on) return;
+    on = true;
+    if (!global.MutationObserver) { processNode(document.body); return; }
+    observer = new MutationObserver(onMutations);
+    observer.observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ATTRS,
+    });
+    processNode(document.body);
+  }
+
+  function disable() {
+    if (!on) return;
+    on = false;
+    if (observer) { try { observer.disconnect(); } catch (e) {} observer = null; }
+    textSet.forEach(function (node) {
+      var rec = textRec.get(node);
+      if (rec && node.nodeValue === rec.out) node.nodeValue = rec.src;
+      textRec.delete(node);
+    });
+    textSet.clear();
+    attrSet.forEach(function (el) {
+      var rec = attrRec.get(el);
+      if (!rec) return;
+      for (var k in rec) {
+        if (!Object.prototype.hasOwnProperty.call(rec, k)) continue;
+        var r = rec[k];
+        if (el.getAttribute(k) === r.out) el.setAttribute(k, r.src);
+      }
+      attrRec.delete(el);
+    });
+    attrSet.clear();
+  }
+
+  function read() {
+    try { return global.localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function persist() {
+    try { global.localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* 隐私模式 */ }
+  }
+
+  function set(next) {
+    next = !!next;
+    if (next === on) return on;
+    if (next) enable(); else disable();
+    persist();
+    return on;
+  }
+
+  global.PJSK_I18N = {
+    KEY: KEY,
+    isOn: function () { return on; },
+    set: set,
+    toggle: function () { return set(!on); },
+    convert: conv,
+    refresh: function () { if (on) processNode(document.body); },
+  };
+
+  if (read()) enable();
+})(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
 </body>

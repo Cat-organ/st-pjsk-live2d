@@ -12,7 +12,7 @@
  *   3. 监听 MESSAGE_RECEIVED —— 楼层里带 <game> 就推给应用页
  *   4. 应用页要发消息（开局提示词 / 地图前往 / 玩家输入）就替它建楼层 + 触发生成
  *   5. 应用页选完分支，把收口后的正文写回那一层（extra 一起带）
- *   6. 返回聊天时把宿主界面原样恢复（草稿、滚动位置都不动）
+ *   6. 返回酒馆时把宿主界面原样恢复（草稿、滚动位置都不动）
  *
  * 失败也要能退出去：按钮放在宿主页上，应用页整个挂掉也能点返回。
  */
@@ -55,6 +55,7 @@
     sending: false,
     pending: false,     // 已发出消息，等 AI 回复（应用页据此显示「等待回复」）
     speakOpen: false,
+    trad: false,        // 应用页开了「切换繁体」：宿主自己的按钮 / 输入层也跟着转
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -68,6 +69,52 @@
     return n;
   }
 
+  /* ---------------- 界面繁体 ----------------
+   * 按钮 / 说话输入层是宿主 DOM，不在应用页 iframe 里。应用页开「切换繁体」后
+   * 会发 locale 消息过来，这里按需动态加载同目录的 s2t.js（跟应用页同一份表），
+   * 把宿主自己的文字也折成繁体；加载不到就保持简体，不影响功能。
+   */
+  var trFn = null;
+  var trLoading = null;
+
+  function loadTrad() {
+    if (trFn) return Promise.resolve(trFn);
+    if (trLoading) return trLoading;
+    try {
+      trLoading = import('./s2t.js').then(function () {
+        trFn = (typeof window !== 'undefined' && window.PJSK_S2T) || null;
+        return trFn;
+      }).catch(function () { trFn = null; return null; });
+    } catch (e) { trLoading = Promise.resolve(null); }
+    return trLoading;
+  }
+
+  function T(text) {
+    return (S.trad && trFn) ? trFn(String(text)) : text;
+  }
+
+  function applyHostLang() {
+    var b = $('#pjsk-entry');
+    if (b) b.textContent = T('打开剧情界面');
+    var spk = $('#pjsk-speak-btn');
+    if (spk) spk.textContent = T('对话');
+    var back = $('#pjsk-fs-back');
+    if (back) back.textContent = T('返回酒馆');
+    var ta = S.speakInput;
+    if (ta) ta.placeholder = T('说点什么…（Enter 发送，Shift+Enter 换行）');
+    var cancel = $('#pjsk-speak-cancel');
+    if (cancel) cancel.textContent = T('取消');
+    var ok = $('#pjsk-speak-ok');
+    if (ok) ok.textContent = T('发送');
+    if (S.btn) S.btn.textContent = T('打开剧情界面');
+  }
+
+  function setTrad(on) {
+    S.trad = !!on;
+    if (S.trad) loadTrad().then(function () { applyHostLang(); });
+    applyHostLang();
+  }
+
   function toast(text, ms) {
     if (!S.tip) {
       S.tip = el('div', [
@@ -78,7 +125,7 @@
       ].join(';'));
       DOC.body.appendChild(S.tip);
     }
-    S.tip.textContent = text;
+    S.tip.textContent = T(text);
     S.tip.style.opacity = '1';
     clearTimeout(S.tip._t);
     S.tip._t = setTimeout(function () { S.tip.style.opacity = '0'; }, ms || 2600);
@@ -247,7 +294,7 @@
 
   function mountButton() {
     if (S.btn || $('#pjsk-entry')) return;
-    var b = el('div', null, '打开剧情界面');
+    var b = el('div', null, T('打开剧情界面'));
     b.id = 'pjsk-entry';
     b.setAttribute('role', 'button');
     b.tabIndex = 0;
@@ -318,7 +365,7 @@
   function hideBar() { if (S.bar) S.bar.style.display = 'none'; }
 
   /**
-   * 应用页迟迟不就绪（CDN 挂了 / 白屏）时把「返回聊天」露出来，否则玩家出不去。
+   * 应用页迟迟不就绪（CDN 挂了 / 白屏）时把「返回酒馆」露出来，否则玩家出不去。
    * 冷启动要拉素材索引 + 解模型，实测 8~10 秒；给足 12 秒再判定。
    */
   var fbTimer = 0;
@@ -394,7 +441,7 @@
     } catch (e) { /* ignore */ }
   }
 
-  /** 播放器菜单里的「说话 / 返回聊天」 */
+  /** 播放器菜单里的「对话 / 返回酒馆」 */
   function handleUi(action) {
     if (action === 'speak') { if (!S.speakOpen) toggleSpeak(); }
     else if (action === 'chat') { close(); }
@@ -417,10 +464,10 @@
     bar.id = 'pjsk-fs-bar';
     // 平时藏起来：按钮已经并进播放器菜单了，只在应用页起不来 / 报错时露出来兜底
     bar.style.cssText = 'position:fixed;top:10px;left:12px;z-index:2147483200;display:none;gap:8px;';
-    var speak = el('div', BTN_CSS, '说话');
+    var speak = el('div', BTN_CSS, T('对话'));
     speak.id = 'pjsk-speak-btn';
     speak.addEventListener('click', toggleSpeak);
-    var back = el('div', BTN_CSS, '返回聊天');
+    var back = el('div', BTN_CSS, T('返回酒馆'));
     back.id = 'pjsk-fs-back';
     back.addEventListener('click', close);
     bar.appendChild(speak);
@@ -429,12 +476,12 @@
     var sp = el('div');
     sp.id = 'pjsk-speak';
     var ta = DOC.createElement('textarea');
-    ta.placeholder = '说点什么…（Enter 发送，Shift+Enter 换行）';
+    ta.placeholder = T('说点什么…（Enter 发送，Shift+Enter 换行）');
     ta.setAttribute('enterkeyhint', 'send');
     var row = el('div', 'display:flex;gap:8px;justify-content:flex-end;margin-top:8px');
-    var cancel = el('div', BTN_CSS, '取消');
+    var cancel = el('div', BTN_CSS, T('取消'));
     cancel.id = 'pjsk-speak-cancel';
-    var ok = el('div', BTN_CSS, '发送');
+    var ok = el('div', BTN_CSS, T('发送'));
     ok.id = 'pjsk-speak-ok';
     cancel.addEventListener('click', toggleSpeak);
     ok.addEventListener('click', submitSpeak);
@@ -716,8 +763,11 @@
       S.booted = true;
       clearTimeout(fbTimer);
       hideBar();
+      setTrad(!!d.trad);
       playCurrent();
       post({ type: 'pending', on: !!S.pending });
+    } else if (d.type === 'locale') {
+      setTrad(!!d.trad);
     } else if (d.type === 'ui') {
       handleUi(d.action);
     } else if (d.type === 'loaded') {
@@ -735,7 +785,7 @@
       writeBackChoice(d);
     } else if (d.type === 'end') {
       // 一楼剧本演到底了：告诉玩家下一步怎么走（开场白不收尾提示，它后面是世界面板）
-      if (!S.wantIntro) toast('这一幕演完了 · 点右上角「说话」接着聊', 3600);
+      if (!S.wantIntro) toast(T('这一幕演完了 · 点右上角「对话」接着聊'), 3600);
     } else if (d.type === 'viewport') {
       fitFrame(d.vw, d.vh);
     } else if (d.type === 'api') {

@@ -17,6 +17,7 @@ SillyTavern「PJSK 剧情」前端的**页面 + 入口脚本**仓库（素材在
 |---|---|
 | `regex/pjsk-app.html` | **同层应用页**：开场白 + 剧情播放器合并版 |
 | `regex/tavern/fullscreen.mjs` | **同层入口**：玩家在角色脚本里 import 这一个文件 |
+| `regex/tavern/s2t.js` | 简→繁转换表：宿主自己的按钮 / 输入层跟着「切换繁体」用（按需动态加载） |
 | `regex/pjsk-game.html` | 旧正则方案用的纯剧情页 |
 | `regex/player/bundle.js` | 播放器本体（pixi + cubism4） |
 | `regex/_headers` | Pages 响应头：CORS + 短缓存 |
@@ -48,16 +49,18 @@ import 'https://st-pjsk-live2d.pages.dev/tavern/fullscreen.mjs';
 1. 隐藏 `#chat` / 输入区 / 顶栏，全屏挂起应用页
 2. 聊天里还没有任何 `<game>` → 播开场白（起名、选组合、出发）
 3. 开场白发出提示词 → 酒馆生成 → 新楼层的 `<game>` 自动推给应用页接续播放
-4. 「说话」和「返回聊天」在播放器右上角的菜单（三个点）里，不在画面外面；
-   用「说话」发出消息后，菜单按钮左边会出现「等待回复」提示（转圈 + 三个点），
+4. 「对话」和「返回酒馆」在播放器右上角的菜单（三个点）里，不在画面外面；
+   用「对话」发出消息后，菜单按钮左边会出现「等待回复」提示（转圈 + 三个点），
    直到 AI 回复到达 / 生成结束才收起；发出时如果这层回复没写 `<game>` 也会提示
    同菜单的「播放历史」会列出历史楼层里带 `<game>` 的 AI 对话（默认最新 8 条，
    底部可加载更多）：预览只有旁白和台词，右侧是该层出场角色头像，`i` 看完整原文，
    点卡片回放那一话（旧楼层回放不动当前聊天记录）
 5. 手机上：竖持打开时会尽量切到系统全屏并锁横屏（Android 的 Chrome/Edge 可以，
    这样软键盘也横过来）；iOS 拿不到方向锁，会退回原来的 CSS 伪横屏，
-   「说话」则变成整屏竖版输入层，和键盘同向，不会横竖打架
-6. 「返回聊天」原样还原界面（草稿还在）
+   「对话」则变成整屏竖版输入层，和键盘同向，不会横竖打架
+6. 「返回酒馆」原样还原界面（草稿还在）
+7. 菜单 → 更多 → **切换繁体**：界面文字换成繁体（台词与剧情文本保持原样），选择会记住；
+   同层宿主自己的「对话」输入层（按钮 / 占位符）也跟着转
 
 > 不想让它自动全屏：脚本内容写成下面两行（第一行关掉手机沉浸横屏）。
 >
@@ -97,6 +100,7 @@ postMessage 协议（改代码时对照）：
 | 页面 → 宿主 | `api` | 调酒馆接口（好感变量 / 世界书）：`name` + JSON `args` |
 | 宿主 → 页面 | `api-result` | 把接口返回值 JSON 化发回（白名单，只放行读写所需接口） |
 | 宿主 → 页面 | `pending` | `{on: true/false}`：发消息后等 AI 回复时亮起「等待回复」提示（`MESSAGE_RECEIVED` / `GENERATION_ENDED` / `GENERATION_STOPPED` / 切聊天时收起） |
+| 页面 → 宿主 | `locale` | `{trad: true/false}`：界面繁体开关变了；`ready` 里也带上当前值，宿主据此把按钮 / 输入层文字折繁体（按需加载同目录 `s2t.js`） |
 
 页面只在带 `?host=1` 时进外部模式；不带就是普通网页，行为和老版一致。
 
@@ -142,6 +146,8 @@ python build_intro.py                      # -> pjsk-intro.html + regex-replacem
 # 4. 放进部署目录，push 自动部署
 cp pjsk-app.html ../st-pjsk-live2d/regex/pjsk-app.html
 cp tavern/fullscreen.mjs ../st-pjsk-live2d/regex/tavern/fullscreen.mjs
+cp ../game-renderer/js/s2t.js tavern/s2t.js
+cp tavern/s2t.js ../st-pjsk-live2d/regex/tavern/s2t.js
 ```
 
 ## 注意
