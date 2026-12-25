@@ -3172,7 +3172,7 @@
   window.PJSK_SETTINGS = {
     assetBase: 'https://st-pjsk-assets.pages.dev/',
     playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
-    buildStamp: '2026-12-19 18:25 (合并版)'
+    buildStamp: '2026-12-25 22:30 (合并版)'
   };
 </script>
   <style>
@@ -8488,8 +8488,9 @@
    */
   function showFatal(title, lines) {
     if (document.getElementById('pjsdk-fatal')) return;
-    // 宿主页看不见控制台：出错也发一份，让它能在自己那边提示 / 自动返回聊天
+    // 宿主页看不见控制台：出错也发一份，让它能在自己那边提示
     HOST.post({ type: 'fatal', title: title, lines: (lines || []).slice(0, 6) });
+    var brief = !(lines && lines.length);   // 只说一句的短页（网络加载错误）：不放细节和构建信息
     var wrap = document.createElement('div');
     wrap.id = 'pjsdk-fatal';
     wrap.style.cssText = [
@@ -8499,17 +8500,47 @@
       'font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif',
     ].join(';');
 
+    // 同层模式：退出按钮直接画在这张错误页上，跟文字同一帧出来，
+    // 不用等宿主那边收到 fatal 再把按钮条显示出来（慢的时候会晚一会儿）。
+    if (HOST.on) {
+      var exit = document.createElement('div');
+      exit.id = 'pjsdk-fatal-exit';
+      exit.setAttribute('role', 'button');
+      exit.tabIndex = 0;
+      exit.textContent = '← 返回酒馆';
+      exit.title = '返回酒馆';
+      exit.style.cssText = [
+        'position:absolute', 'top:12px', 'left:12px', 'min-width:44px', 'height:44px',
+        'padding:0 16px', 'box-sizing:border-box',
+        'display:flex', 'align-items:center', 'justify-content:center', 'gap:6px',
+        'border-radius:12px', 'border:1px solid rgba(255,255,255,.22)',
+        'background:rgba(16,12,20,.82)', 'color:#f2ecf6',
+        'font:400 13px/1 system-ui,"Microsoft YaHei",sans-serif',
+        'cursor:pointer', 'user-select:none', 'box-shadow:0 2px 10px rgba(0,0,0,.35)',
+      ].join(';');
+      var goBack = function (e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        HOST.post({ type: 'ui', action: 'chat' });
+      };
+      exit.addEventListener('click', goBack);
+      exit.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') goBack(e);
+      });
+      wrap.appendChild(exit);
+    }
+
     var card = document.createElement('div');
     card.style.cssText = [
-      'max-width:680px', 'max-height:100%', 'overflow:auto',
-      'padding:22px 26px', 'box-sizing:border-box',
+      brief ? 'max-width:520px' : 'max-width:680px', 'max-height:100%', 'overflow:auto',
+      brief ? 'padding:24px 30px' : 'padding:22px 26px', 'box-sizing:border-box',
       'background:#1a1216', 'border:1px solid #43272e', 'border-radius:10px',
       'color:#e8dcdf', 'font-size:14px', 'line-height:1.85',
       'white-space:pre-wrap', 'word-break:break-all',
     ].join(';');
 
     var h = document.createElement('div');
-    h.style.cssText = 'font-weight:700;font-size:17px;color:#ff7b7b;margin-bottom:10px';
+    h.style.cssText = 'font-weight:700;font-size:' + (brief ? '18px' : '17px') + ';color:#ff7b7b;'
+      + (brief ? '' : 'margin-bottom:10px');
     h.textContent = title;
     card.appendChild(h);
 
@@ -8522,7 +8553,7 @@
       card.appendChild(p);
     });
 
-    if (STAMP) {
+    if (!brief && STAMP) {
       var s = document.createElement('div');
       s.style.cssText = 'margin-top:14px;padding-top:10px;border-top:1px solid #33222a;color:#7d6b70;font-size:12px';
       s.textContent = '构建时间 ' + STAMP + '（如果这不是你刚构建的，说明酒馆里的正则还是旧的）';
@@ -8538,63 +8569,6 @@
       '当前素材根目录：' + ASSET,
       '要改的话：tools/build_player.py --asset-base https://你的域名/pjsk-assets/ 然后重新粘贴正则。',
       '素材目录里必须有 models.json / backgrounds.json / model_manifest.json / player/bundle.js。',
-    ];
-  }
-
-  /** 素材根目录是不是本机地址 */
-  function isLocalAsset() {
-    return /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|$)/i.test(ASSET);
-  }
-
-  /**
-   * fetch 失败时主动分辨原因。
-   *
-   * 只看 e.message 的话，「服务没起」「CORS 没开」「被代理拦走」「混合内容」
-   * 全都显示成同一句 Failed to fetch，看的人根本不知道该改哪儿——
-   * 而这四种的修法完全不同。
-   */
-  async function diagnose() {
-    var httpsPage = typeof location !== 'undefined' && location.protocol === 'https:';
-    var assetHttp = /^http:\/\//i.test(ASSET);
-
-    // 混合内容：https 页面请求 http 素材，浏览器直接拦，请求连发都发不出去
-    if (httpsPage && assetHttp) {
-      return [
-        '原因：酒馆是 https，素材是 http —— 浏览器按混合内容拦掉了，请求根本没发出去。',
-        '  办法一：酒馆也用 http://localhost:8000 打开。',
-        '  办法二：素材上云（https），再用 build_player.py 重新构建。',
-      ];
-    }
-
-    // 用 no-cors 再探一次：只关心「连不连得上」，不看 CORS 头。
-    // 能拿到 opaque 响应说明服务器活着，问题就出在 CORS。
-    var reachable = false;
-    try {
-      await fetch(ASSET + 'models.json?probe=' + Date.now(), { mode: 'no-cors', cache: 'no-store' });
-      reachable = true;
-    } catch (e) { reachable = false; }
-
-    if (reachable) {
-      return [
-        '原因：服务器连得上，但响应里没有 CORS 头 —— 浏览器不让读内容。',
-        '  nginx：add_header Access-Control-Allow-Origin "*";',
-        '  OSS / COS：控制台里开「跨域设置」，允许 GET 和你的来源。',
-      ];
-    }
-
-    if (isLocalAsset()) {
-      return [
-        '原因：连不上本地服务（素材地址是本机）。',
-        '  1) 服务没启动 —— 在 pjsk-data 目录跑：python game-renderer/serve.py 8931',
-        '  2) 开着代理 / 加速器，把 127.0.0.1 也代理走了 —— 加进直连白名单，或关掉全局模式。',
-        '  3) 端口不一致 —— serve.py 后面那个数字要和素材地址里的端口相同。',
-      ];
-    }
-
-    return [
-      '原因：连不上素材服务器（' + ASSET + '）。',
-      '  域名写错 / 服务器没起 / 端口没开 / 被防火墙挡。',
-      '  先用浏览器直接打开这个地址，能下到文件说明是 CORS 问题，打不开说明服务本身有问题。',
     ];
   }
 
@@ -12073,7 +12047,6 @@
         return await r.json();
       } catch (e) {
         netFail = true;
-        // 别写「连不上」：CORS 被拦时服务器其实是通的，具体原因交给 diagnose() 判
         problems.push(name + ' → 请求失败  ' + url);
         return null;
       }
@@ -12082,15 +12055,17 @@
     INDEX.backgrounds = await grab('backgrounds.json');
 
     if (!INDEX.models) {
-      var lines = problems.concat(['']);
       if (netFail) {
-        lines = lines.concat(await diagnose());
-      } else {
-        lines = lines.concat([
-          '原因：地址通了，服务器也有响应，但文件不在那个目录里。',
-          '  检查大小写（Models.json 和 models.json 不一样）和子目录层级。',
-        ]);
+        // 连不上素材服务器：只说一句，让玩家检查网络（细节留在控制台）
+        console.error('[pjsdk] 素材索引加载失败', problems);
+        showFatal('网络加载错误，请检查网络设置', []);
+        return;
       }
+      var lines = problems.concat([
+        '',
+        '原因：地址通了，服务器也有响应，但文件不在那个目录里。',
+        '  检查大小写（Models.json 和 models.json 不一样）和子目录层级。',
+      ]);
       showFatal('素材没加载到', lines.concat([''], assetHint()));
       return;
     }

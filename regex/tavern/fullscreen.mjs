@@ -1064,15 +1064,15 @@
     } else if (d.type === 'choice') {
       writeBackChoice(d);
     } else if (d.type === 'end') {
-      // 一楼剧本演到底了：告诉玩家下一步怎么走（开场白不收尾提示，它后面是世界面板）
-      if (!S.wantIntro) toast(T('这一幕演完了 · 点右上角「对话」接着聊'), 3600);
+      // 剧本自己会有收尾横幅，这里不再额外弹 toast
     } else if (d.type === 'viewport') {
       fitFrame(d.vw, d.vh);
     } else if (d.type === 'api') {
       handleApi(d);
     } else if (d.type === 'fatal') {
-      showBar();          // 画面挂了，菜单点不到，只能靠这条把自己送回去
-      toast('界面出错了：' + (d.title || '') , 6000);
+      // 退出按钮直接画在应用页的错误页左上角（跟卡片同帧出来）；
+      // 宿主那条兜底条和 toast 都不再显示，免得盖住错误页或重复提示
+      hideBar();
       console.error('[pjsk-fs] 应用页致命错误', d.title, d.lines);
     }
   }
