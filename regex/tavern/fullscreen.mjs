@@ -77,6 +77,22 @@
     return n;
   }
 
+  /** 按钮按下即触发（指针）——避免手机上先收键盘导致 click 丢失；键盘触发的 click 仍处理 */
+  function bindPress(node, fn) {
+    var lastDown = 0;
+    node.addEventListener('pointerdown', function (e) {
+      if (e.button != null && e.button !== 0) return;
+      lastDown = Date.now();
+      if (e.cancelable) e.preventDefault();
+      fn(e);
+    });
+    node.addEventListener('click', function (e) {
+      // 同一次按压随后派发的 click 已经由 pointerdown 处理过了，忽略（不重复发送）
+      if (lastDown && Date.now() - lastDown < 700) { lastDown = 0; return; }
+      fn(e);
+    });
+  }
+
   /* ---------------- 界面繁体 ----------------
    * 按钮 / 说话输入层是宿主 DOM，不在应用页 iframe 里。应用页开「切换繁体」后
    * 会发 locale 消息过来，这里按需动态加载同目录的 s2t.js（跟应用页同一份表），
@@ -811,12 +827,18 @@
     cancel.id = 'pjsk-speak-cancel';
     var ok = el('div', BTN_CSS, T('发送'));
     ok.id = 'pjsk-speak-ok';
-    cancel.addEventListener('click', toggleSpeak);
-    ok.addEventListener('click', submitSpeak);
+    // 手机 Chrome 在键盘打开时点输入框外的按钮：第一次点击常被浏览器拿去
+    // 「收起键盘」而吞掉 click。按下就 preventDefault 并直接执行，键盘不会先收、
+    // 面板也不会在 click 到达前移位；click 只留给键盘/读屏等非指针激活。
+    bindPress(cancel, toggleSpeak);
+    bindPress(ok, submitSpeak);
     // 竖版整屏时点空白处收起（不会误伤「取消」——那是个按钮）
     sp.addEventListener('click', function (e) { if (e.target === sp) toggleSpeak(); });
     ta.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitSpeak(); }
+      var enter = e.key === 'Enter'
+        || ((!e.key || e.key === 'Unidentified' || e.key === 'Process')
+          && (e.keyCode === 13 || e.which === 13));
+      if (enter && !e.shiftKey && !e.isComposing) { e.preventDefault(); submitSpeak(); }
       if (e.key === 'Escape') toggleSpeak();
       e.stopPropagation();
     });
@@ -891,6 +913,16 @@
     try {
       return (DOC.documentElement && 'ontouchstart' in DOC.documentElement)
         || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+    } catch (e) { return false; }
+  }
+
+  /** 主指针是手指（手机/平板）：只有这种设备才有「软键盘挡住输入框」的问题 */
+  function isCoarsePointer() {
+    try {
+      if (PARENT.matchMedia && PARENT.matchMedia('(pointer: coarse)').matches) return true;
+    } catch (e) { /* ignore */ }
+    try {
+      return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     } catch (e) { return false; }
   }
 
@@ -991,6 +1023,11 @@
    */
   function stepSpeakLayout(m) {
     if (!S.speak) return;
+    // 桌面端没有软键盘会挡输入框：永远别停到右上角（否则 PC 上点「对话」会跑到顶栏）
+    if (!isCoarsePointer()) {
+      if (S.speak.classList.contains('topdock')) S.speak.classList.remove('topdock');
+      return;
+    }
     if (!S.speakFocused) {
       if (S.speak.classList.contains('topdock')) S.speak.classList.remove('topdock');
       return;
@@ -1077,9 +1114,10 @@
   function submitSpeak() {
     var t = String(S.speakInput.value || '').trim();
     if (!t) return;
+    // 先真正发出去再清空/收起；发送入口忙时保留文字，别把玩家输入吞掉
+    if (!sendToTavern(t)) return;
     S.speakInput.value = '';
     toggleSpeak();
-    sendToTavern(t);
   }
 
   function open() {
