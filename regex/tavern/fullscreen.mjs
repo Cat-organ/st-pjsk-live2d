@@ -55,6 +55,13 @@
     sending: false,
     pending: false,     // 已发出消息，等 AI 回复（应用页据此显示「等待回复」）
     speakOpen: false,
+    speakFocused: false,
+    speakWatch: 0,
+    kbBase: null,
+    kbBaseSig: '',
+    kbBaseAt: 0,
+    focusAt: 0,
+    kbHadShrink: false,
     trad: false,        // 应用页开了「切换繁体」：宿主自己的按钮 / 输入层也跟着转
     entry: null,        // 入口按钮的位置 / 折叠状态 { x, y, collapsed }
   };
@@ -330,6 +337,12 @@
       '#pjsk-speak.full.on{display:flex!important}',
       '#pjsk-speak.full textarea{height:min(22vh,132px)!important;min-height:86px!important;font-size:16px!important;',
       'background:#1b1620ed!important;border-color:rgba(255,255,255,.22)!important}',
+      /* 键盘是悬浮/覆盖式、视口高度没缩时，输入区改停到屏幕顶部（避开底部/侧边键盘） */
+      '#pjsk-speak.topdock{top:calc(env(safe-area-inset-top,0px) + 10px)!important;bottom:auto!important;',
+      'left:auto!important;right:12px!important;transform:none!important;width:min(520px,58vw)!important}',
+      '#pjsk-speak.full.topdock{left:0!important;right:0!important;width:auto!important;height:auto!important;',
+      'max-height:100%!important;bottom:auto!important;justify-content:flex-start!important;padding-bottom:12px!important;',
+      'background:linear-gradient(180deg,rgba(8,6,10,.8) 0%,rgba(8,6,10,.46) 70%,rgba(8,6,10,0) 100%)!important}',
       '#pjsk-speak.full .row{margin-top:12px!important}',
       '#pjsk-speak.full .row > div{height:46px!important;min-width:88px!important;font-size:15px!important}',
       '#pjsk-speak textarea{width:100%!important;height:76px!important;resize:none!important;',
@@ -807,6 +820,20 @@
       if (e.key === 'Escape') toggleSpeak();
       e.stopPropagation();
     });
+    ta.addEventListener('focus', function () {
+      S.speakFocused = true;
+      S.focusAt = Date.now();
+      S.kbBase = null;
+      S.kbBaseSig = '';
+      S.kbBaseAt = Date.now();
+      S.kbHadShrink = false;
+      startSpeakWatch();
+    });
+    ta.addEventListener('blur', function () {
+      S.speakFocused = false;
+      if (S.speak && S.speak.classList.contains('topdock')) S.speak.classList.remove('topdock');
+      syncKb();
+    });
     row.appendChild(cancel);
     row.appendChild(ok);
     sp.appendChild(ta);
@@ -879,6 +906,12 @@
    * 又会被拦。宿主文档是同源的，html.clientWidth/clientHeight 就是可视区。
    */
   function hostSize() {
+    // 顶层窗口的 innerWidth/innerHeight：Chrome（resizes-visual）里键盘弹出时它仍是
+    // 布局视口，TauriTavern 里 WebView 内容区本身会缩到键盘上方，两种情况都对。
+    try {
+      var pw = Number(PARENT.innerWidth) || 0, ph = Number(PARENT.innerHeight) || 0;
+      if (pw > 0 && ph > 0) return { w: pw, h: ph };
+    } catch (e) { /* 跨域就读不了父页 */ }
     try {
       var de = DOC.documentElement;
       if (de && de.clientWidth && de.clientHeight) {
@@ -888,13 +921,26 @@
     return { w: window.innerWidth || 0, h: window.innerHeight || 0 };
   }
 
-  /** 宿主当前可视区（软键盘弹出后 visualViewport 会比布局视口矮） */
+  /** 宿主当前可视区（软键盘弹出后 visualViewport / WebView 内容区会变矮） */
   function hostViewport() {
+    // TauriTavern 暴露了内容视口快照（已扣掉系统栏和停靠键盘），优先用它
+    try {
+      var tt = PARENT.__TAURITAVERN__;
+      var lay = tt && tt.api && tt.api.layout;
+      var snap = lay && typeof lay.snapshot === 'function' ? lay.snapshot() : null;
+      var tv = snap && snap.viewport;
+      if (tv && tv.width > 0 && tv.height > 0) {
+        return {
+          w: Math.round(tv.width), h: Math.round(tv.height),
+          top: Math.max(0, Math.round(tv.top || 0)), real: true,
+        };
+      }
+    } catch (e) { /* 不是 TauriTavern */ }
     try {
       var vv = PARENT.visualViewport;
-      if (vv && vv.height) {
+      if (vv && vv.width > 0 && vv.height > 0) {
         return {
-          w: Math.round(vv.width || 0),
+          w: Math.round(vv.width),
           h: Math.round(vv.height),
           top: Math.max(0, Math.round(vv.offsetTop || 0)),
           real: true,
@@ -905,28 +951,88 @@
     return { w: v.w, h: v.h, top: 0, real: false };
   }
 
-  /** 软键盘占掉的高度：把面板整体抬到键盘上沿，别被盖住 */
-  function syncKb() {
-    if (!S.speak) return;
+  /** 当前几何：布局视口 / 可视区 / 可用高度 / 键盘占掉的高度 */
+  function speakMetrics() {
     var layout = hostSize();
     var vis = hostViewport();
-    var kb = 0;
-    if (vis.real) kb = Math.max(0, Math.round((layout.h || vis.h) - (vis.top + vis.h)));
-    S.speak.style.setProperty('--pjsk-kb', kb + 'px');
-    S.speak.style.setProperty('--pjsk-speak-top', vis.top + 'px');
-    S.speak.style.setProperty('--pjsk-speak-h', Math.max(0, vis.h) + 'px');
+    var top = vis.real ? vis.top : 0;
+    var visH = vis.real ? vis.h : layout.h;
+    // 有的环境只缩 visualViewport（Chrome resizes-visual），有的只缩布局 / WebView
+    // 高度（TauriTavern），两者取小才是真正露在键盘上面的高度。
+    var usable = Math.min(visH, Math.max(0, layout.h - top));
+    if (!(usable > 0)) usable = layout.h;
+    var kb = Math.max(0, Math.round(layout.h - (top + usable)));
+    return { layout: layout, vis: vis, top: top, usable: Math.max(0, usable), kb: kb,
+      w: layout.w, h: layout.h };
+  }
+
+  /** 软键盘占掉的高度：把面板整体抬到键盘上沿 */
+  function syncKb() {
+    if (!S.speak) return null;
+    var m = speakMetrics();
+    S.speak.style.setProperty('--pjsk-kb', m.kb + 'px');
+    S.speak.style.setProperty('--pjsk-speak-top', m.top + 'px');
+    S.speak.style.setProperty('--pjsk-speak-h', m.usable + 'px');
+    return m;
   }
 
   /** 打开输入层时按当前方向决定形态（竖持整屏 / 横屏底栏），旋转后自动切换 */
   function syncSpeakMode() {
-    if (!S.speak) return;
+    if (!S.speak) return null;
     var full = S.speakOpen && isTouch() && isPortraitUi();
     S.speak.classList.toggle('full', full);
-    syncKb();
+    return syncKb();
+  }
+
+  /**
+   * 悬浮/覆盖式键盘（比如 Sogou 在横屏下只占左侧一条、视口完全不缩）：
+   * 输入区放底部会被盖住。焦点在输入框且过了「视口该缩却没缩」的观察窗口后，
+   * 把面板停到顶部（横屏停右上角小面板 / 竖版整屏停顶部），保证一定看得见。
+   */
+  function stepSpeakLayout(m) {
+    if (!S.speak) return;
+    if (!S.speakFocused) {
+      if (S.speak.classList.contains('topdock')) S.speak.classList.remove('topdock');
+      return;
+    }
+    var osig = m.w > m.h ? 'L' : 'P';
+    if (S.kbBase == null || S.kbBaseSig !== osig) {
+      S.kbBase = m.usable;
+      S.kbBaseSig = osig;
+      S.kbBaseAt = Date.now();
+      S.kbHadShrink = false;
+      if (S.speak.classList.contains('topdock')) S.speak.classList.remove('topdock');
+      return;
+    }
+    if (m.usable > S.kbBase) S.kbBase = m.usable;
+    if (S.kbBase - m.usable > 70) {
+      S.kbHadShrink = true;
+      if (S.speak.classList.contains('topdock')) S.speak.classList.remove('topdock');
+      return;
+    }
+    if (!S.kbHadShrink && Date.now() - Math.max(S.focusAt, S.kbBaseAt) > 800) {
+      S.speak.classList.add('topdock');
+    }
+  }
+
+  function speakTick() {
+    if (!S.speakOpen) { stopSpeakWatch(); return; }
+    var m = syncSpeakMode();
+    if (m) stepSpeakLayout(m);
+  }
+
+  function startSpeakWatch() {
+    if (S.speakWatch) return;
+    S.speakWatch = setInterval(speakTick, 120);
+  }
+
+  function stopSpeakWatch() {
+    if (S.speakWatch) { clearInterval(S.speakWatch); S.speakWatch = 0; }
   }
 
   function onHostViewChange() {
-    syncSpeakMode();
+    var m = syncSpeakMode();
+    if (m) stepSpeakLayout(m);
   }
 
   /**
@@ -951,14 +1057,18 @@
       tryImmersive();
     }
     S.speak.classList.toggle('on', S.speakOpen);
-    syncSpeakMode();
     if (S.speakOpen) {
+      startSpeakWatch();
+      syncSpeakMode();
       // 等面板布局好再聚焦，否则 iOS 会把焦点算在旧的底部条上
       setTimeout(function () {
         syncSpeakMode();
         try { S.speakInput.focus(); } catch (e) { /* ignore */ }
       }, S.speak.classList.contains('full') ? 80 : 30);
     } else {
+      stopSpeakWatch();
+      S.speakFocused = false;
+      S.speak.classList.remove('topdock');
       S.speakInput.blur();
       syncSpeakMode();
     }
@@ -1043,8 +1153,10 @@
     S.fitKey = null;
     if (S.root) S.root.style.display = 'none';
     if (S.bar) S.bar.style.display = 'none';
-    if (S.speak) S.speak.classList.remove('on');
+    if (S.speak) S.speak.classList.remove('on', 'topdock');
     S.speakOpen = false;
+    S.speakFocused = false;
+    stopSpeakWatch();
   }
 
   /**
