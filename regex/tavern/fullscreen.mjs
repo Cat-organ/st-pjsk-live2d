@@ -310,7 +310,7 @@
       '.pjsk-fs-btn:hover{background:rgba(40,30,48,.85)}',
       '.pjsk-fs-btn:focus-visible{outline:2px solid #9ad8ff;outline-offset:2px}',
       '#pjsk-speak{position:fixed!important;left:50%!important;',
-      'bottom:var(--pjsk-kb,0px)!important;',
+      'bottom:var(--pjsk-kb,0px)!important;box-sizing:border-box!important;',
       'transform:translateX(-50%)!important;z-index:2147483300!important;',
       'width:min(720px,92vw)!important;padding:10px 12px 14px!important;',
       'background:rgba(14,11,18,.97)!important;border:1px solid rgba(255,255,255,.18)!important;',
@@ -320,15 +320,16 @@
          软键盘只认设备方向，输入框跟它同向才不会横竖打架。
          高度由 JS 按「视口高 - 键盘高」写进 --pjsk-speak-h：
          酒馆移动端给 <html> 挂了 transform，fixed 的 inset:0 会被压成 0 高。 */
-      '#pjsk-speak.full{left:0!important;right:0!important;top:0!important;bottom:auto!important;',
+      '#pjsk-speak.full{left:0!important;right:0!important;top:var(--pjsk-speak-top,0px)!important;bottom:auto!important;',
       'width:auto!important;height:var(--pjsk-speak-h,100%)!important;',
       'transform:none!important;border:0!important;border-radius:0!important;',
-      'padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;',
+      'padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))!important;',
       'display:none!important;flex-direction:column;justify-content:flex-end;',
-      'background:rgba(8,6,10,.95)!important}',
+      /* 半透明渐变：只压暗底部一小段保证输入框可读，画面主体仍能看见 */
+      'background:linear-gradient(180deg,rgba(8,6,10,0) 0%,rgba(8,6,10,.16) 48%,rgba(8,6,10,.52) 100%)!important}',
       '#pjsk-speak.full.on{display:flex!important}',
-      '#pjsk-speak.full textarea{height:min(34vh,220px)!important;font-size:16px!important;',
-      'background:#1b1620!important;border-color:rgba(255,255,255,.22)!important}',
+      '#pjsk-speak.full textarea{height:min(22vh,132px)!important;min-height:86px!important;font-size:16px!important;',
+      'background:#1b1620ed!important;border-color:rgba(255,255,255,.22)!important}',
       '#pjsk-speak.full .row{margin-top:12px!important}',
       '#pjsk-speak.full .row > div{height:46px!important;min-width:88px!important;font-size:15px!important}',
       '#pjsk-speak textarea{width:100%!important;height:76px!important;resize:none!important;',
@@ -674,26 +675,49 @@
     } catch (e) { return false; }
   }
 
+  function wantImmersive() {
+    try { if (PARENT.PJSK_FS_NO_IMMERSIVE) return false; } catch (e) { /* 跨域就照常试 */ }
+    if (isPhonePortrait()) return true;
+    // 有些内置 WebView / 隐藏帧里读不到 screen 尺寸：退回按宿主页面「窄且竖」判断
+    var v = hostSize();
+    return isTouch() && v.w > 0 && v.h > v.w && Math.min(v.w, v.h) < 560;
+  }
+
+  // 方向锁必须锁在「全屏的那份文档」上：之前锁的是隐藏脚本帧自己的
+  // window.screen.orientation，Chrome 会一直 reject，结果手机一直竖着。
+  function lockLandscape() {
+    var so = null;
+    try { so = PARENT.screen && PARENT.screen.orientation; } catch (e) { so = null; }
+    if (!so) { try { so = window.screen && window.screen.orientation; } catch (e) { so = null; } }
+    if (so && typeof so.lock === 'function') {
+      try {
+        var lp = so.lock('landscape');
+        if (lp && typeof lp.catch === 'function') lp.catch(function () { /* 没有方向锁也还能全屏 */ });
+      } catch (e) { /* ignore */ }
+    }
+  }
+
   function tryImmersive() {
-    if (!isPhonePortrait()) return;
-    try { if (PARENT.PJSK_FS_NO_IMMERSIVE) return; } catch (e) { /* 跨域就照常试 */ }
+    if (!wantImmersive()) return;
     var de = DOC.documentElement;
+    var already = !!(DOC.fullscreenElement || DOC.webkitFullscreenElement);
+    if (already) {
+      immersive = true;
+      lockLandscape();
+      return;
+    }
     var req = de.requestFullscreen || de.webkitRequestFullscreen;
     if (!req) return;
     var p;
     try { p = req.call(de); } catch (e) { return; }
     Promise.resolve(p).then(function () {
       immersive = true;
-      try {
-        var so = window.screen && window.screen.orientation;
-        var lp = so && so.lock && so.lock('landscape');
-        if (lp && typeof lp.catch === 'function') {
-          lp.catch(function () { /* 没有方向锁也还能全屏，画面按伪横屏走 */ });
-        }
-      } catch (e) { /* ignore */ }
+      lockLandscape();
       // 全屏 + 转屏之后尺寸会变两次，等稳了再让两边重新对齐
       setTimeout(function () {
         if (!S.visible) return;
+        sizeRoot();
+        syncSpeakMode();
         fitFrame(0, 0, true);
         // 个别内嵌浏览器全屏之后会把 fixed 层压成 0 高（画面直接没了）。
         // 这种就别硬撑全屏了，退回窗口模式，横竖再难看也好过黑屏。
@@ -701,17 +725,27 @@
         var h = r ? r.getBoundingClientRect().height : 0;
         if (!h || h < hostSize().h * 0.6) releaseImmersive();
       }, 320);
+      setTimeout(function () {
+        if (!S.visible) return;
+        sizeRoot();
+        syncSpeakMode();
+        fitFrame(0, 0, true);
+      }, 900);
     }).catch(function () {
       immersive = false;   // 被浏览器拦了（iOS / 微信 / 非手势），静默退回
     });
   }
 
   function releaseImmersive() {
-    if (!immersive) return;
+    if (!immersive && !(DOC.fullscreenElement || DOC.webkitFullscreenElement)) return;
     immersive = false;
     try {
-      var so = window.screen && window.screen.orientation;
+      var so = PARENT.screen && PARENT.screen.orientation;
       if (so && so.unlock) so.unlock();
+    } catch (e) { /* ignore */ }
+    try {
+      var so2 = window.screen && window.screen.orientation;
+      if (so2 && so2.unlock) so2.unlock();
     } catch (e) { /* ignore */ }
     try {
       var exit = DOC.exitFullscreen || DOC.webkitExitFullscreen;
@@ -759,6 +793,7 @@
     ta.placeholder = T('说点什么…（Enter 发送，Shift+Enter 换行）');
     ta.setAttribute('enterkeyhint', 'send');
     var row = el('div', 'display:flex;gap:8px;justify-content:flex-end;margin-top:8px');
+    row.className = 'row';
     var cancel = el('div', BTN_CSS, T('取消'));
     cancel.id = 'pjsk-speak-cancel';
     var ok = el('div', BTN_CSS, T('发送'));
@@ -796,19 +831,23 @@
       })();
     });
 
-    // 软键盘弹出会改 visualViewport（不改 innerHeight 的浏览器也有），
-    // 竖版输入层靠它把自己抬到键盘上沿
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncKb);
-      window.visualViewport.addEventListener('scroll', syncKb);
+    // 软键盘弹出会改宿主窗口的 visualViewport（不改 innerHeight 的浏览器也有）。
+    // 脚本自己住在隐藏的 srcdoc 帧里，它自己的 visualViewport / resize 永远是 0，
+    // 所以必须听宿主（同源）窗口那一份，竖版输入层才能跟着键盘上移并收窄高度。
+    var hostVv = null;
+    try { hostVv = PARENT.visualViewport || null; } catch (e) { hostVv = null; }
+    if (hostVv) {
+      hostVv.addEventListener('resize', onHostViewChange);
+      hostVv.addEventListener('scroll', onHostViewChange);
     }
-    window.addEventListener('resize', syncKb);
-    window.addEventListener('resize', sizeRoot);
+    window.addEventListener('resize', onHostViewChange);
     // 转屏 / 拉窗口时宿主尺寸变了：脚本帧自己是隐藏的，收不到自己的 resize，
     // 得挂在宿主 window 上（同源才挂得动，跨域就听天由命）
     try {
-      PARENT.addEventListener('resize', function () { sizeRoot(); syncKb(); });
-      PARENT.addEventListener('orientationchange', function () { sizeRoot(); syncKb(); });
+      PARENT.addEventListener('resize', function () { sizeRoot(); onHostViewChange(); });
+      PARENT.addEventListener('orientationchange', function () { sizeRoot(); onHostViewChange(); });
+      DOC.addEventListener('fullscreenchange', function () { onHostViewChange(); sizeRoot(); });
+      DOC.addEventListener('webkitfullscreenchange', function () { onHostViewChange(); sizeRoot(); });
     } catch (e) { /* 跨域 */ }
     sizeRoot();
     return root;
@@ -849,21 +888,45 @@
     return { w: window.innerWidth || 0, h: window.innerHeight || 0 };
   }
 
+  /** 宿主当前可视区（软键盘弹出后 visualViewport 会比布局视口矮） */
+  function hostViewport() {
+    try {
+      var vv = PARENT.visualViewport;
+      if (vv && vv.height) {
+        return {
+          w: Math.round(vv.width || 0),
+          h: Math.round(vv.height),
+          top: Math.max(0, Math.round(vv.offsetTop || 0)),
+          real: true,
+        };
+      }
+    } catch (e) { /* ignore */ }
+    var v = hostSize();
+    return { w: v.w, h: v.h, top: 0, real: false };
+  }
+
   /** 软键盘占掉的高度：把面板整体抬到键盘上沿，别被盖住 */
   function syncKb() {
     if (!S.speak) return;
-    var v = hostSize();
-    var vv = window.visualViewport;
+    var layout = hostSize();
+    var vis = hostViewport();
     var kb = 0;
-    // 宿主自己的 visualViewport 拿不到（跨域），只能拿窗口高度与可视区比较；
-    // Android 会把 layout viewport 一起缩，iOS 不会 —— iOS 那边靠 focusing
-    // 浏览器自动滚动，面板高度仍是整屏，textarea 贴在底部也够用。
-    if (vv && v.h) {
-      var bottom = (vv.offsetTop || 0) + (vv.height || 0);
-      if (bottom > 0 && bottom < v.h) kb = Math.max(0, Math.round(v.h - bottom));
-    }
+    if (vis.real) kb = Math.max(0, Math.round((layout.h || vis.h) - (vis.top + vis.h)));
     S.speak.style.setProperty('--pjsk-kb', kb + 'px');
-    S.speak.style.setProperty('--pjsk-speak-h', Math.max(0, v.h) + 'px');
+    S.speak.style.setProperty('--pjsk-speak-top', vis.top + 'px');
+    S.speak.style.setProperty('--pjsk-speak-h', Math.max(0, vis.h) + 'px');
+  }
+
+  /** 打开输入层时按当前方向决定形态（竖持整屏 / 横屏底栏），旋转后自动切换 */
+  function syncSpeakMode() {
+    if (!S.speak) return;
+    var full = S.speakOpen && isTouch() && isPortraitUi();
+    S.speak.classList.toggle('full', full);
+    syncKb();
+  }
+
+  function onHostViewChange() {
+    syncSpeakMode();
   }
 
   /**
@@ -882,17 +945,22 @@
   function toggleSpeak() {
     if (!S.speak) return;
     S.speakOpen = !S.speakOpen;
-    S.speak.classList.toggle('full', S.speakOpen && isTouch() && isPortraitUi());
-    S.speak.classList.toggle('on', S.speakOpen);
-    syncKb();
     if (S.speakOpen) {
-      // 等整屏面板布局好再聚焦，否则 iOS 会把焦点算在旧的底部条上
+      // 点「对话」这一次还是用户手势（宿主的 ui 消息、或兜底条的 click）：
+      // 借这次手势申请全屏 + 横屏锁，让系统键盘也横过来
+      tryImmersive();
+    }
+    S.speak.classList.toggle('on', S.speakOpen);
+    syncSpeakMode();
+    if (S.speakOpen) {
+      // 等面板布局好再聚焦，否则 iOS 会把焦点算在旧的底部条上
       setTimeout(function () {
+        syncSpeakMode();
         try { S.speakInput.focus(); } catch (e) { /* ignore */ }
       }, S.speak.classList.contains('full') ? 80 : 30);
     } else {
       S.speakInput.blur();
-      S.speak.classList.remove('full');
+      syncSpeakMode();
     }
   }
 
