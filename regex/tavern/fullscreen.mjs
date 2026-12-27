@@ -51,6 +51,7 @@
     visible: false,
     booted: false,      // 应用页内核就绪（收到带 booted 的 ready）
     curId: -1,          // 当前剧本在哪一层
+    curText: '',        // 当前已推进应用页的剧本原文（重 roll 会复用同一楼 id，必须比对内容）
     wantIntro: false,
     sending: false,
     pending: false,     // 已发出消息，等 AI 回复（应用页据此显示「等待回复」）
@@ -1136,11 +1137,9 @@
     fitFrame(S.lastVw, S.lastVh);
     if (!S.booted) { toast('正在准备剧情界面…', 1800); armFallbackBar(); return; }
     post({ type: 'resume' });
-    // 已经就绪就别再推了：同一层剧本重推一次 = 从头重演一遍，
-    // 而玩家只是关掉又打开而已。只有「最近一层」跟上次播的不是同一层才重推。
-    var last = lastGameMes();
-    var wantId = last ? Number(last.id) : -1;
-    if (wantId !== S.curId) playCurrent();
+    // 同一层没变就别重推（只是关掉又打开，画面应该原地停着）；
+    // 但重 roll 复用同一楼 id，所以还要比对原文：内容变了必须重推新剧本。
+    if (latestGameChanged() || (!lastGameMes() && S.curId !== -1)) playCurrent();
     post({ type: 'pending', on: !!S.pending });
   }
 
@@ -1228,13 +1227,39 @@
     var last = lastGameMes();
     if (last) {
       S.curId = last.id;
+      S.curText = last.text;
       S.wantIntro = false;
       post({ type: 'script', id: 'mes-' + last.id, text: last.text });
     } else {
       S.curId = -1;
+      S.curText = '';
       S.wantIntro = true;
       post({ type: 'intro' });
     }
+  }
+
+  /** 楼层的 id + 原文有没有和当前画面里的不一样（重 roll / 编辑后同一楼内容会变） */
+  function latestGameChanged() {
+    var last = lastGameMes();
+    var id = last ? Number(last.id) : -1;
+    var text = last ? String(last.text || '') : '';
+    if (id !== S.curId) return true;
+    return !!last && text !== S.curText;
+  }
+
+  /** 当前这一楼被重 roll / 编辑 / 切换 swipe 后，把新内容重新推给播放器 */
+  function refreshLatestGame() {
+    if (!S.visible || !S.booted) return;
+    if (!latestGameChanged()) return;
+    var last = lastGameMes();
+    if (!last) return;
+    var id = Number(last.id);
+    var t = String(last.text || '');
+    if (!/<game>/i.test(t)) return;
+    S.curId = id;
+    S.curText = t;
+    S.wantIntro = false;
+    post({ type: 'script', id: 'mes-' + id, text: t });
   }
 
   /* ---------------- 应用页回来的消息 ----------------
@@ -1334,8 +1359,16 @@
       return;
     }
     S.curId = Number(id);
+    S.curText = t;
     S.wantIntro = false;
     post({ type: 'script', id: 'mes-' + id, text: t });
+  });
+
+  // 重 roll / 编辑 / 切换 swipe 后，有些酒馆版本只发 MESSAGE_UPDATED / MESSAGE_SWIPED /
+  // MESSAGE_EDITED 而不发 MESSAGE_RECEIVED。对得上就同步，内容没变则跳过，不会重复重播。
+  ['MESSAGE_UPDATED', 'MESSAGE_EDITED', 'MESSAGE_SWIPED'].forEach(function (k) {
+    var ev = tavern_events && tavern_events[k];
+    if (ev && typeof eventOn === 'function') eventOn(ev, refreshLatestGame);
   });
 
   // 生成被停掉 / 异常结束（没走到 MESSAGE_RECEIVED）：别让提示一直挂着
