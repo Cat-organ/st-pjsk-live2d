@@ -3170,9 +3170,9 @@
                  （剧情面板的横幅 / 头像 / 壁纸都走 GitHub raw，不用传）
      ============================================================ */
   window.PJSK_SETTINGS = {
-    assetBase: 'http://127.0.0.1:8931/pjsk-assets/',
-    playerBundle: 'http://127.0.0.1:8931/pjsk-assets/player/bundle.js',
-    buildStamp: '2026-12-27 11:54'
+    assetBase: 'https://st-pjsk-assets.pages.dev/',
+    playerBundle: 'https://st-pjsk-live2d.pages.dev/player/bundle.js',
+    buildStamp: '2026-12-27 12:56'
   };
 </script>
 </head>
@@ -4726,8 +4726,10 @@
   // 模型在屏上的可见宽度大约 0.3~0.35 倍画布宽，330 是「挨着肩膀、轻微重叠」的距离
   var SNUGGLE_DX = 330;
 
-  // 连续这么多句没轮到他说话，就先退场（两人同台时才有意义）
-  var IDLE_LINES = 3;
+  // 连续这么多句没轮到他说话，才退场。旁白/玩家（没有模型的角色）的话也算一句：
+  // 以前旁白或未收录角色一开口就把台上清空，玩家话一多画面就只剩背景；
+  // 现在只有「这个人连续 10 句没开口」才退场（两人同台时才真正起作用）。
+  var IDLE_LINES = 10;
 
   /** 场景名是不是「世界」里（教室「世界」、奇幻乐园「世界」、宫益坂女子学园「世界」…） */
   function isSekaiScene(name) {
@@ -5476,7 +5478,7 @@
 
     // 在场角色：槽位 0 = 左，1 = 右
     var slots = [null, null];
-    var talkSeq = 0;          // 台词序号（旁白也算），用来判断谁闲置太久
+    var talkSeq = 0;          // 每句的序号（台词/旁白/未收录角色/动作行都算一句），用来判断谁闲置太久
     var appeared = {};     // charId|costume -> true
     var appearedInfo = {}; // charId|costume -> { charId, defaultMotion }（登记默认动作用）
 
@@ -5746,10 +5748,6 @@
       return -1;
     }
 
-    function stageCount() {
-      return (slots[0] ? 1 : 0) + (slots[1] ? 1 : 0);
-    }
-
     /** 让某个人下场（不动其他人） */
     function hideSlot(i) {
       var sl = slots[i];
@@ -5873,41 +5871,26 @@
     }
 
     /**
-     * 预扫一遍：每句台词有没有对应模型。
-     * 旁白/路人说话时台上不该有人，但单句旁白夹在两句台词中间时不退场，
-     * 否则人物会「闪一下」——所以要看前后最近的两句是不是都有模型。
-     * 无台词的动作行（act）也算「有模型」：那一拍人会站在台上。
+     * 闲置退场：每来一句（台词、旁白、未收录角色、动作行都算一句）就过一遍，
+     * 连续 IDLE_LINES 句没有他开口的人就下场。
+     *
+     * 不再按「旁白/路人说话就清台」：玩家的角色没有模型，台词会降级成旁白，
+     * 玩家话一多台上会空荡荡的。现在不管这句是谁说的，只有久没说话才退场。
+     * keepCharId：当前这句的说话人（有模型时），他自己不算闲置。
+     * 返回是否有角色被收掉（调用方按自己的节奏 reflow）。
      */
-    var hasModel = [];
-    var prevModeled = [];
-    var nextModeled = [];
-    (function () {
-      var isLineish = function (ev) {
-        return ev.type === 'line' || ev.type === 'narration' || ev.type === 'act';
-      };
-      events.forEach(function (ev, i) {
-        hasModel[i] = (ev.type === 'line' || ev.type === 'act')
-          && !!ev.speaker && !!charToCostume(ev.speaker, '');
-      });
-      var last = null;
-      events.forEach(function (ev, i) {
-        prevModeled[i] = last;
-        if (isLineish(ev)) last = hasModel[i];
-      });
-      last = null;
-      for (var i = events.length - 1; i >= 0; i--) {
-        nextModeled[i] = last;
-        if (isLineish(events[i])) last = hasModel[i];
+    function expireIdle(seq, keepCharId) {
+      var hid = false;
+      for (var i = 0; i < 2; i++) {
+        var sl = slots[i];
+        if (!sl) continue;
+        if (keepCharId != null && sl.charId === keepCharId) continue;
+        if (seq - sl.lastSeq >= IDLE_LINES) {
+          hideSlot(i);
+          hid = true;
+        }
       }
-    })();
-
-    /** 旁白 / 路人说话：台上的人先撤掉 */
-    function clearStageForVoiceOnly(i) {
-      if (opts.characterPresence === false) return;
-      if (stageCount() === 0) return;
-      // 夹在两句有模型的台词中间的单句旁白：留着人，别闪
-      if (prevModeled[i] === true && nextModeled[i] === true) return;
-      for (var k = 0; k < 2; k++) hideSlot(k);
+      return hid;
     }
 
     /** 动作词 -> clip 名（带兜底和提示）。台词行和动作行共用 */
@@ -5967,7 +5950,7 @@
       return word;
     }
 
-    events.forEach(function (ev, evIndex) {
+    events.forEach(function (ev) {
       if (ev.type === 'meta') {
         if (ev.key === 'time') {
           // 数字时间先折算成时段词：背景变体、环境光只认那三个。
@@ -6049,11 +6032,7 @@
 
         var actSeq = talkSeq++;
         // 动作行也算一拍：闲置太久的人照样退场
-        for (var ai = 0; ai < 2; ai++) {
-          var actSitting = slots[ai];
-          if (!actSitting || actSitting.charId === actInfo.charId) continue;
-          if (actSeq - actSitting.lastSeq >= IDLE_LINES) hideSlot(ai);
-        }
+        expireIdle(actSeq, actInfo.charId);
         var actPick = pickSlot(actInfo);
         var actCur = slots[actPick.slot];
         var actCostumeChanged = !!(actPick.reused && actCur && actCur.costume !== actInfo.costume);
@@ -6108,9 +6087,10 @@
         return;
       }
 
-      // 旁白：没有立绘，只有文字。台上的人先撤掉（单句旁白夹在对话中间时除外）
+      // 旁白：没有立绘，只有文字。旁白也占一句闲置计数，但不立刻清台
       if (ev.type === 'narration') {
-        clearStageForVoiceOnly(evIndex);
+        var narSeq = talkSeq++;
+        if (expireIdle(narSeq, null)) reflow();
         scenario.TalkData.push({
           TalkCharacters: [],
           WindowDisplayName: '',
@@ -6133,8 +6113,10 @@
       var info = charToCostume(ev.speaker, costumeFor(ev));
       if (info) info.style = ev.style || '';
       if (!info) {
-        // 角色没收录：降级成旁白，别让整段挂掉。路人在画面外说话，台上不留人
-        clearStageForVoiceOnly(evIndex);
+        // 角色没收录：降级成旁白，别让整段挂掉。
+        // 玩家角色没有模型，走的就是这条；跟旁白一样只按闲置句数退场，不立刻清台
+        var unSeq = talkSeq++;
+        if (expireIdle(unSeq, null)) reflow();
         warnings.push('未收录角色「' + ev.speaker + '」，按旁白处理');
         scenario.TalkData.push({
           TalkCharacters: [],
@@ -6157,11 +6139,7 @@
       var seq = talkSeq++;
 
       // ① 谁太久没说话就先退场。放在挑槽位之前，不然「被闲置的人」还占着位子
-      for (var si = 0; si < 2; si++) {
-        var sitting = slots[si];
-        if (!sitting || sitting.charId === info.charId) continue;
-        if (seq - sitting.lastSeq >= IDLE_LINES) hideSlot(si);
-      }
+      expireIdle(seq, info.charId);
 
       // ② 挑槽位（同一人复用；空位优先；都满就顶掉最久没说话的）
       var pick = pickSlot(info);
