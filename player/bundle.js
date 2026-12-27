@@ -39135,6 +39135,19 @@ function Ze(o2) {
       s2(t2, a2.Character2dId, a2.MotionName), s2(e2, a2.Character2dId, a2.FacialName);
   return { motions: t2, facials: e2 };
 }
+function maxAbsCurveValue(segments) {
+  if (!Array.isArray(segments) || segments.length < 2) return 0;
+  let max = Math.abs(Number(segments[1]) || 0);
+  let i2 = 2;
+  while (i2 < segments.length) {
+    const type = Number(segments[i2++]);
+    const points = type === 1 ? 3 : 1;
+    for (let k2 = 0; k2 < points && i2 + 1 < segments.length; k2++, i2 += 2) {
+      max = Math.max(max, Math.abs(Number(segments[i2 + 1]) || 0));
+    }
+  }
+  return max;
+}
 var Ht2 = 3;
 var O2 = class O3 {
   constructor(t2) {
@@ -39142,6 +39155,8 @@ var O2 = class O3 {
     d2(this, "facialIdx", /* @__PURE__ */ new Map());
     d2(this, "facialUrls", /* @__PURE__ */ new Map());
     d2(this, "heldFacial", []);
+    d2(this, "legacyTear", false);
+    d2(this, "heldTearNewScale", false);
     d2(this, "lipTarget", 0);
     d2(this, "lipPrev", 0);
     d2(this, "lipCurrent", 0);
@@ -39218,9 +39233,27 @@ var O2 = class O3 {
     const r6 = new O3(t2);
     r6.releaseAhead = i2, a2.forEach((h2, u2) => r6.motionIdx.set(h2, u2)), n2.forEach((h2, u2) => r6.facialIdx.set(h2, u2));
     for (const [h2, u2] of s2) r6.facialUrls.set(h2, u2);
+    try {
+      const core0 = t2.internalModel.coreModel;
+      r6.legacyTear = ["ParamTearL", "ParamTearR"].some((id2) => {
+        const idx = core0.getParameterIndex ? core0.getParameterIndex(id2) : -1;
+        if (idx < 0) return false;
+        const max = core0.getParameterMaximumValue ? core0.getParameterMaximumValue(idx) : 1;
+        return max > 0 && max <= 1.5;
+      });
+    } catch {
+    }
     return t2.internalModel.on("afterMotionUpdate", () => {
       const h2 = t2.internalModel.coreModel, u2 = Date.now() / 1e3;
-      for (const [p2, m2] of r6.heldFacial) h2.setParameterValueById(p2, m2);
+      const hasTear = r6.heldFacial.some(([p2, m2]) => p2 === "ParamTear" && m2 > 0.05);
+      for (const [p2, raw] of r6.heldFacial) {
+        let m2 = raw;
+        if (r6.legacyTear && r6.heldTearNewScale && (p2 === "ParamTearL" || p2 === "ParamTearR")) {
+          if (raw >= 9.9) m2 = hasTear ? 0.5 : 0;
+          else m2 = 0.5 * Math.max(0, Math.min(1, (10 - raw) / 2));
+        }
+        h2.setParameterValueById(p2, m2);
+      }
       const g3 = r6.eyeFactor(u2);
       if (g3 < 1)
         for (const p2 of ["ParamEyeLOpen", "ParamEyeROpen"])
@@ -39308,18 +39341,23 @@ var O2 = class O3 {
     if (!s2) return;
     const i2 = O3.facialCache.get(s2);
     if (i2) {
-      e2 && (this.heldFacial = i2);
+      e2 && (this.heldFacial = i2.params, this.heldTearNewScale = i2.newTearScale);
       return;
     }
-    let a2 = [];
+    let a2 = [], newTearScale = false;
     try {
-      a2 = ((await Ms2(s2)).Curves || []).filter(
+      const curves2 = ((await Ms2(s2)).Curves || []).filter(
         (r6) => r6.Target === "Parameter" && Array.isArray(r6.Segments) && r6.Id !== "ParamMouthOpenY"
         // lip-sync owns mouth-open; facial sets only the shape
-      ).map((r6) => [r6.Id, r6.Segments[1] ?? 0]);
+      );
+      a2 = curves2.map((r6) => [r6.Id, r6.Segments[1] ?? 0]);
+      newTearScale = curves2.some(
+        (r6) => (r6.Id === "ParamTearL" || r6.Id === "ParamTearR") && maxAbsCurveValue(r6.Segments) > 1.5
+      );
     } catch {
     }
-    O3.facialCache.set(s2, a2), e2 && (this.heldFacial = a2);
+    const data = { params: a2, newTearScale };
+    O3.facialCache.set(s2, data), e2 && (this.heldFacial = data.params, this.heldTearNewScale = data.newTearScale);
   }
   destroy() {
     var t2;
